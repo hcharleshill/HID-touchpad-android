@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -34,8 +35,10 @@ class MainActivity : ComponentActivity() {
     ) { results ->
         permissionGranted = results.values.all { it } || hasBluetoothPermissions()
         bluetoothEnabled = app.hid.isBluetoothEnabled()
-        if (permissionGranted && bluetoothEnabled) {
+        if (permissionGranted) {
             app.hid.onForeground()
+        } else {
+            app.hid.reportPermissionMissing()
         }
     }
 
@@ -83,7 +86,9 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         permissionGranted = hasBluetoothPermissions()
         bluetoothEnabled = app.hid.isBluetoothEnabled()
-        if (permissionGranted && bluetoothEnabled) {
+        if (!permissionGranted) {
+            app.hid.reportPermissionMissing()
+        } else {
             app.hid.onForeground()
         }
     }
@@ -91,6 +96,13 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         app.hid.onBackground()
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            app.hid.release()
+        }
+        super.onDestroy()
     }
 
     fun requestBluetoothPermissions() {
@@ -113,6 +125,30 @@ class MainActivity : ComponentActivity() {
             putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
         }
         startActivity(intent)
+    }
+
+    fun openBluetoothSettings() {
+        startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+    }
+
+    fun openAppPermissions() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = android.net.Uri.fromParts("package", packageName, null)
+        }
+        startActivity(intent)
+    }
+
+    fun appVersionLabel(): String {
+        return try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.3.1"
+        } catch (_: Exception) {
+            "1.3.1"
+        }
+    }
+
+    fun exitApp() {
+        app.hid.release()
+        finish()
     }
 
     private fun hasBluetoothPermissions(): Boolean {

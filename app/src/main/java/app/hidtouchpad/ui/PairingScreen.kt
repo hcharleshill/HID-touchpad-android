@@ -76,6 +76,13 @@ fun PairingScreen(
         if (!hid.hidSupported) {
             InfoCard(hid.lastError ?: "This phone does not support Bluetooth HID Device mode.")
             Spacer(Modifier.height(16.dp))
+        } else if (hid.lastError != null) {
+            InfoCard(hid.lastError ?: "")
+            Spacer(Modifier.height(12.dp))
+            PrimaryButton("Retry") { hid.retryNow() }
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton("Open Bluetooth settings") { activity.openBluetoothSettings() }
+            Spacer(Modifier.height(16.dp))
         }
 
         Text("Paired devices", color = SoftWhite, fontSize = 18.sp, fontWeight = FontWeight.Medium)

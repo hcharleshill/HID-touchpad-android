@@ -8,7 +8,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 - Combined HID mouse + keyboard + media keys using Android `BluetoothHidDevice` (Android 9 / API 28 and newer)
 - Auto-reconnect to the last laptop when the app opens or returns to the foreground, with exponential backoff if the link drops
-- Status dot on every tab: green connected, amber connecting, red disconnected; tap the dot to retry
+- Status dot on every tab: green connected, amber connecting, red disconnected. When the status is red or amber, tap the dot or status text to open Diagnostics
 - First-run pairing screen: pick a bonded computer or make the phone discoverable
 - Bottom tabs: **Touchpad**, **Present**, **Media**, **YouTube**, **Keypad**
 - Touchpad gestures:
@@ -41,7 +41,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.3.0.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.3.1.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -67,7 +67,9 @@ After the first successful connection the app remembers the laptop and reconnect
 
 ## Using the app
 
-The status dot and laptop name stay visible on every tab. Tap the dot to retry if the laptop slept or the link dropped.
+The status dot and laptop name stay visible on every tab. When the dot is red or amber, tap the dot or the status text to open **Diagnostics**. That sheet shows Bluetooth, permissions, HID registration, the last error, and the saved laptop, plus plain-English recovery steps. Use **Copy diagnostics** to paste the report.
+
+If registration fails, the status line shows the exact reason, such as `registerApp returned false`, a missing Bluetooth permission, or a HID proxy that is not connected. Android allows only one HID Device registration at a time, so close other remote or touchpad apps if they are still running. After HID registration succeeds, the app reconnects to the saved laptop even if Windows already lists the phone as an input device.
 
 ### Touchpad
 
@@ -108,9 +110,9 @@ The status dot and laptop name stay visible on every tab. Tap the dot to retry i
 - **Strip spaces and dashes** is on by default. **Press Enter after sending** is on by default.
 - Clipboard text is used only to fill the on-screen field. It is not written to storage.
 
-**Exit** closes the app. **Settings** changes sensitivity, scrolling, gesture help, or the selected laptop.
+**Exit** unregisters the HID app and closes HID Touchpad. **Settings** changes sensitivity, scrolling, gesture help, the selected laptop, or opens **Diagnostics**.
 
-Keep the laptop awake and in range. Windows may disconnect HID devices when the PC sleeps; reopen the app or tap the status dot after the laptop wakes.
+Keep the laptop awake and in range. Windows may disconnect HID devices when the PC sleeps. If the status stays red or amber, tap it to open Diagnostics, then tap Retry.
 
 ## Permissions
 
@@ -148,7 +150,7 @@ app/build/outputs/apk/release/app-release.apk
 - `app/src/main/java/app/hidtouchpad/gesture` — gesture engine and pointer math
 - `app/src/main/java/app/hidtouchpad/input` — text diff, US HID keymap, YouTube shortcuts, media usages, and 2FA code cleanup
 - `app/src/main/java/app/hidtouchpad/ui` — pairing, tabs, touchpad, presentation, media, YouTube, and keypad screens
-- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, media reports, code sanitizing, pointer math, and reconnect backoff
+- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, media reports, HID descriptor layout, registration retry policy, code sanitizing, pointer math, and reconnect backoff
 
 ## License
 

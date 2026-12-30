@@ -41,6 +41,17 @@ fun HidTouchpadRoot(
     var sensitivity by remember { mutableFloatStateOf(preferences.sensitivity) }
     var naturalScroll by remember { mutableStateOf(preferences.naturalScroll) }
     var youtubeVolumeSeek by remember { mutableStateOf(preferences.youtubeVolumeSeek) }
+    var showDiagnostics by remember { mutableStateOf(false) }
+
+    fun retryConnection() {
+        if (!activity.permissionGranted) {
+            activity.requestBluetoothPermissions()
+        } else if (!activity.bluetoothEnabled) {
+            activity.requestEnableBluetooth()
+        } else {
+            hid.retryNow()
+        }
+    }
 
     DisposableEffect(hid) {
         val listener = HidController.Listener { tick++ }
@@ -92,9 +103,9 @@ fun HidTouchpadRoot(
                     status = hid.status,
                     hostName = hid.hostName ?: hid.savedHostLabel(),
                     error = hid.lastError,
-                    onRetry = { hid.retryNow() },
+                    onOpenDiagnostics = { showDiagnostics = true },
                     onSettings = { showSettings = true },
-                    onExit = { activity.finish() },
+                    onExit = { activity.exitApp() },
                 )
                 Spacer(Modifier.height(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -143,7 +154,28 @@ fun HidTouchpadRoot(
                         showSettings = false
                         screen = Screen.PAIRING
                     },
+                    onFixConnection = {
+                        showSettings = false
+                        showDiagnostics = true
+                    },
+                    onRetry = {
+                        showSettings = false
+                        retryConnection()
+                    },
                     onClose = { showSettings = false },
+                )
+            }
+
+            if (showDiagnostics) {
+                DiagnosticsSheet(
+                    snapshot = hid.diagnosticsSnapshot(activity.appVersionLabel()),
+                    onRetry = {
+                        showDiagnostics = false
+                        retryConnection()
+                    },
+                    onOpenBluetoothSettings = { activity.openBluetoothSettings() },
+                    onOpenAppPermissions = { activity.openAppPermissions() },
+                    onClose = { showDiagnostics = false },
                 )
             }
         }

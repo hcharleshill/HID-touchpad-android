@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,27 +49,38 @@ fun ConnectionTopBar(
     status: HidController.Status,
     hostName: String,
     error: String?,
-    onRetry: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
     onSettings: () -> Unit,
     onExit: () -> Unit,
 ) {
+    val diagnosticsEnabled = status != HidController.Status.CONNECTED
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusDot(status = status, onClick = onRetry)
+        StatusDot(
+            status = status,
+            onClick = if (diagnosticsEnabled) onOpenDiagnostics else null,
+        )
         Spacer(Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    if (diagnosticsEnabled) Modifier.clickable(onClick = onOpenDiagnostics) else Modifier,
+                ),
+        ) {
             Text(hostName, color = SoftWhite, fontSize = 14.sp, maxLines = 1)
             Text(
                 text = when (status) {
                     HidController.Status.CONNECTED -> "Connected"
-                    HidController.Status.CONNECTING -> "Connecting…"
-                    HidController.Status.DISCONNECTED -> error ?: "Disconnected · tap dot to retry"
+                    HidController.Status.CONNECTING -> "Connecting… · tap for diagnostics"
+                    HidController.Status.DISCONNECTED ->
+                        (error ?: "Disconnected") + " · tap for diagnostics"
                 },
                 color = Muted,
                 fontSize = 12.sp,
-                maxLines = 1,
+                maxLines = 4,
             )
         }
         Icon(
@@ -96,7 +108,7 @@ fun ConnectionTopBar(
 }
 
 @Composable
-fun StatusDot(status: HidController.Status, onClick: () -> Unit) {
+fun StatusDot(status: HidController.Status, onClick: (() -> Unit)?) {
     val color = when (status) {
         HidController.Status.CONNECTED -> ConnectedGreen
         HidController.Status.CONNECTING -> ConnectingAmber
@@ -107,7 +119,7 @@ fun StatusDot(status: HidController.Status, onClick: () -> Unit) {
             .size(18.dp)
             .clip(CircleShape)
             .background(color)
-            .clickable(onClick = onClick),
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     )
 }
 

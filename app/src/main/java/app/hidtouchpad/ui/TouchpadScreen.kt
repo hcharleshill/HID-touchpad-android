@@ -355,6 +355,8 @@ fun SettingsSheet(
     onNaturalScroll: (Boolean) -> Unit,
     onShowHelp: () -> Unit,
     onChangeHost: () -> Unit,
+    onFixConnection: () -> Unit,
+    onRetry: () -> Unit,
     onClose: () -> Unit,
 ) {
     Box(
@@ -389,6 +391,10 @@ fun SettingsSheet(
             SecondaryButton("Show gesture help", onShowHelp)
             Spacer(Modifier.height(8.dp))
             SecondaryButton("Change laptop", onChangeHost)
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton("Diagnostics", onFixConnection)
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton("Retry", onRetry)
             Spacer(Modifier.height(8.dp))
             PrimaryButton("Done", onClose)
         }
