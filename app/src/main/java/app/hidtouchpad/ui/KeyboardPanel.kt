@@ -165,6 +165,6 @@ private fun ExtraKey(label: String, selected: Boolean = false, onClick: () -> Un
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Text(label, color = if (selected) NightBlack else SoftWhite, fontSize = 13.sp)
+        Text(label, color = if (selected) NightBlack else SoftWhite, fontSize = 13.sp, maxLines = 1)
     }
 }

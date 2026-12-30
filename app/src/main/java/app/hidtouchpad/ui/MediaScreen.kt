@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -42,7 +43,7 @@ fun MediaScreen(hid: HidController) {
                 subtitle = "Track",
                 modifier = Modifier
                     .weight(1f)
-                    .height(96.dp),
+                    .heightIn(min = 96.dp),
                 onClick = { hid.tapConsumer(ConsumerControl.PREVIOUS_TRACK) },
             )
             LargeActionButton(
@@ -51,7 +52,7 @@ fun MediaScreen(hid: HidController) {
                 foreground = NightBlack,
                 modifier = Modifier
                     .weight(1.2f)
-                    .height(96.dp),
+                    .heightIn(min = 96.dp),
                 onClick = { hid.tapConsumer(ConsumerControl.PLAY_PAUSE) },
             )
             LargeActionButton(
@@ -59,7 +60,7 @@ fun MediaScreen(hid: HidController) {
                 subtitle = "Track",
                 modifier = Modifier
                     .weight(1f)
-                    .height(96.dp),
+                    .heightIn(min = 96.dp),
                 onClick = { hid.tapConsumer(ConsumerControl.NEXT_TRACK) },
             )
         }
@@ -68,7 +69,7 @@ fun MediaScreen(hid: HidController) {
             label = "Stop",
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp),
+                .heightIn(min = 64.dp),
             onClick = { hid.tapConsumer(ConsumerControl.STOP) },
         )
         Spacer(Modifier.height(10.dp))
@@ -80,21 +81,21 @@ fun MediaScreen(hid: HidController) {
                 label = "Vol −",
                 modifier = Modifier
                     .weight(1f)
-                    .height(80.dp),
+                    .heightIn(min = 80.dp),
                 onClick = { hid.tapConsumer(ConsumerControl.VOLUME_DOWN) },
             )
             LargeActionButton(
                 label = "Mute",
                 modifier = Modifier
                     .weight(1f)
-                    .height(80.dp),
+                    .heightIn(min = 80.dp),
                 onClick = { hid.tapConsumer(ConsumerControl.MUTE) },
             )
             LargeActionButton(
                 label = "Vol +",
                 modifier = Modifier
                     .weight(1f)
-                    .height(80.dp),
+                    .heightIn(min = 80.dp),
                 onClick = { hid.tapConsumer(ConsumerControl.VOLUME_UP) },
             )
         }

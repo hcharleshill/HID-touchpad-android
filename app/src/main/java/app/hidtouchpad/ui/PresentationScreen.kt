@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -42,7 +43,7 @@ fun PresentationScreen(hid: HidController) {
                 subtitle = "Page Up",
                 modifier = Modifier
                     .weight(1f)
-                    .height(120.dp),
+                    .heightIn(min = 120.dp),
                 onClick = { hid.tapKey(KeyMapper.KEY_PAGE_UP) },
             )
             LargeActionButton(
@@ -52,7 +53,7 @@ fun PresentationScreen(hid: HidController) {
                 foreground = NightBlack,
                 modifier = Modifier
                     .weight(1f)
-                    .height(120.dp),
+                    .heightIn(min = 120.dp),
                 onClick = { hid.tapKey(KeyMapper.KEY_PAGE_DOWN) },
             )
         }
@@ -62,7 +63,7 @@ fun PresentationScreen(hid: HidController) {
             subtitle = "F5 · from the beginning",
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp),
+                .heightIn(min = 72.dp),
             onClick = { hid.tapKey(KeyMapper.KEY_F5) },
         )
         Spacer(Modifier.height(8.dp))
@@ -71,7 +72,7 @@ fun PresentationScreen(hid: HidController) {
             subtitle = "Shift+F5",
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp),
+                .heightIn(min = 72.dp),
             onClick = { hid.tapKey(KeyMapper.KEY_F5, KeyMapper.MOD_LEFT_SHIFT) },
         )
         Spacer(Modifier.height(8.dp))
@@ -84,7 +85,7 @@ fun PresentationScreen(hid: HidController) {
                 subtitle = "B",
                 modifier = Modifier
                     .weight(1f)
-                    .height(72.dp),
+                    .heightIn(min = 72.dp),
                 onClick = { hid.tapKey(KeyMapper.KEY_B) },
             )
             LargeActionButton(
@@ -92,7 +93,7 @@ fun PresentationScreen(hid: HidController) {
                 subtitle = "Esc",
                 modifier = Modifier
                     .weight(1f)
-                    .height(72.dp),
+                    .heightIn(min = 72.dp),
                 onClick = { hid.tapKey(KeyMapper.KEY_ESC) },
             )
         }

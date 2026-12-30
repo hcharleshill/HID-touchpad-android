@@ -79,7 +79,7 @@ class HidDiagnosticsTest {
         savedHostAddress = "00:11:22:33:44:55",
         hostBondState = "paired",
         hostConnectionState = "disconnected",
-        appVersion = "1.3.4",
+        appVersion = "1.3.5",
         androidVersion = "Android 16 (API 36)",
         failure = failure,
         failedRegisterAttempts = failedRegisterAttempts,

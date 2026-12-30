@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -181,13 +182,20 @@ private fun SmallPadButton(
 ) {
     Box(
         modifier = modifier
-            .height(44.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(if (emphasized) SoftWhite else Chip)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (emphasized) NightBlack else SoftWhite, fontWeight = FontWeight.SemiBold)
+        Text(
+            label,
+            color = if (emphasized) NightBlack else SoftWhite,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -200,10 +208,11 @@ private fun KeypadKey(
 ) {
     Box(
         modifier = modifier
-            .height(58.dp)
+            .heightIn(min = 58.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(if (emphasized) SoftWhite else Chip)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -211,6 +220,8 @@ private fun KeypadKey(
             color = if (emphasized) NightBlack else SoftWhite,
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
     }
 }

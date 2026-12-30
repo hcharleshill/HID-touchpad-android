@@ -190,7 +190,13 @@ private fun ClickButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = foreground, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        Text(
+            label,
+            color = foreground,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 16.sp,
+            maxLines = 1,
+        )
     }
 }
 
