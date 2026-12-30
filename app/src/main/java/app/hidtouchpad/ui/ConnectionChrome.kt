@@ -74,7 +74,8 @@ fun ConnectionTopBar(
             Text(
                 text = when (status) {
                     HidController.Status.CONNECTED -> "Connected"
-                    HidController.Status.CONNECTING -> "Connecting… · tap for diagnostics"
+                    HidController.Status.CONNECTING ->
+                        (error ?: "Connecting…") + " · tap for diagnostics"
                     HidController.Status.DISCONNECTED ->
                         (error ?: "Disconnected") + " · tap for diagnostics"
                 },

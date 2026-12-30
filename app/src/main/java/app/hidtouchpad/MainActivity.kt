@@ -140,9 +140,9 @@ class MainActivity : ComponentActivity() {
 
     fun appVersionLabel(): String {
         return try {
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.3.1"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.3.2"
         } catch (_: Exception) {
-            "1.3.1"
+            "1.3.2"
         }
     }
 

@@ -5,10 +5,20 @@ package app.hidtouchpad.hid
  * registered HID app at a time and returns false when the command is refused.
  */
 object HidRegistrationPolicy {
-    const val STALE_CLEAR_DELAY_MS = 300L
+    const val STALE_CLEAR_DELAY_MS = 400L
+    const val UNREGISTER_WAIT_MS = 1_200L
     const val REGISTER_TIMEOUT_MS = 4_000L
+    const val MAX_REGISTER_ATTEMPTS = 5
 
-    fun shouldClearStaleRegistration(attempt: Int): Boolean = attempt >= 0
+    fun shouldStop(failedAttempts: Int): Boolean = failedAttempts >= MAX_REGISTER_ATTEMPTS
+
+    /**
+     * After a reject, clear this process's leftover HID registration before
+     * trying again. The platform rejects a second registerApp while any UID
+     * still holds the slot, including this app if unregister never ran.
+     */
+    fun shouldClearStaleRegistration(failedAttempts: Int): Boolean =
+        failedAttempts in 1 until MAX_REGISTER_ATTEMPTS
 
     fun shouldShowRefusedHelp(failedAttempts: Int): Boolean = failedAttempts >= 1
 

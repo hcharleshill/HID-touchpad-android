@@ -7,19 +7,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.hidtouchpad.MainActivity
 import app.hidtouchpad.data.AppPreferences
 import app.hidtouchpad.hid.HidController
+import app.hidtouchpad.hid.StatusHold
 import app.hidtouchpad.input.KeyMapper
 import app.hidtouchpad.input.YouTubeShortcuts
 
@@ -42,6 +46,9 @@ fun HidTouchpadRoot(
     var naturalScroll by remember { mutableStateOf(preferences.naturalScroll) }
     var youtubeVolumeSeek by remember { mutableStateOf(preferences.youtubeVolumeSeek) }
     var showDiagnostics by remember { mutableStateOf(false) }
+    val statusHold = remember { StatusHold() }
+    var displayedStatus by remember { mutableStateOf(hid.status) }
+    var displayedError by remember { mutableStateOf(hid.lastError) }
 
     fun retryConnection() {
         if (!activity.permissionGranted) {
@@ -83,6 +90,22 @@ fun HidTouchpadRoot(
     @Suppress("UNUSED_VARIABLE")
     val unused = tick
 
+    LaunchedEffect(tick, hid.status, hid.lastError) {
+        val now = SystemClock.elapsedRealtime()
+        val frame = statusHold.submit(now, StatusHold.Frame(hid.status, hid.lastError))
+        displayedStatus = frame.status
+        displayedError = frame.error
+        val waitMs = statusHold.millisUntilFlush(now)
+        if (waitMs > 0L) {
+            delay(waitMs)
+            val flushed = statusHold.flush(SystemClock.elapsedRealtime())
+            if (flushed != null) {
+                displayedStatus = flushed.status
+                displayedError = flushed.error
+            }
+        }
+    }
+
     when (screen) {
         Screen.PAIRING -> PairingScreen(
             activity = activity,
@@ -100,9 +123,9 @@ fun HidTouchpadRoot(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 ConnectionTopBar(
-                    status = hid.status,
+                    status = displayedStatus,
                     hostName = hid.hostName ?: hid.savedHostLabel(),
-                    error = hid.lastError,
+                    error = displayedError,
                     onOpenDiagnostics = { showDiagnostics = true },
                     onSettings = { showSettings = true },
                     onExit = { activity.exitApp() },
@@ -175,6 +198,8 @@ fun HidTouchpadRoot(
                     },
                     onOpenBluetoothSettings = { activity.openBluetoothSettings() },
                     onOpenAppPermissions = { activity.openAppPermissions() },
+                    onTestMouse = { hid.testMouseSquare() },
+                    onTestKeyboard = { hid.testKeyboardHidOk() },
                     onClose = { showDiagnostics = false },
                 )
             }

@@ -47,6 +47,7 @@ class HidController(
     private val motion = MotionQuantizer()
     private val verticalScroll = ScrollAccumulator(PIXELS_PER_WHEEL_TICK)
     private val horizontalScroll = ScrollAccumulator(PIXELS_PER_PAN_TICK)
+    private val transitionLog = ArrayDeque<String>()
 
     private val bluetoothManager =
         appContext.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
@@ -70,9 +71,14 @@ class HidController(
         private set
     @Volatile var lastErrorAtMs: Long? = null
         private set
+    @Volatile var lastSendReport: String = "none"
+        private set
 
     private var hidDevice: BluetoothHidDevice? = null
     private var host: BluetoothDevice? = null
+    @Volatile private var connectedHost: BluetoothDevice? = null
+    @Volatile private var hostConnected = false
+    @Volatile private var hostConnecting = false
     private var wantForeground = false
     private var buttons = 0
     private var stickyModifiers = 0
@@ -80,7 +86,10 @@ class HidController(
     private var proxyRequested = false
     private var registrationInFlight = false
     private var clearingStaleRegistration = false
+    private var expectingUnregister = false
+    private var registrationStopped = false
     private var releasing = false
+    private var closingProxy = false
     private var failedRegisterAttempts = 0
     private var lastRegisterAccepted: Boolean? = null
     private var ignoreUnregisterUntilMs = 0L
@@ -88,13 +97,16 @@ class HidController(
 
     private val reconnectRunnable = Runnable { attemptReconnect() }
     private val registerTimeoutRunnable = Runnable {
-        if (!registered && wantForeground && !releasing) {
+        if (!registered && wantForeground && !releasing && !registrationStopped) {
             registrationInFlight = false
-            recordFailure(HidFailure.REGISTRATION_TIMEOUT, "onAppStatusChanged timeout")
-            scheduleRegisterRetry()
+            onRegistrationFailed(HidFailure.REGISTRATION_TIMEOUT, "onAppStatusChanged timeout")
         }
     }
-    private val continueRegisterRunnable = Runnable { registerAppNow() }
+    private val continueRegisterRunnable = Runnable {
+        expectingUnregister = false
+        clearingStaleRegistration = false
+        registerAppNow()
+    }
 
     private val bluetoothReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -102,14 +114,18 @@ class HidController(
                 BluetoothAdapter.ACTION_STATE_CHANGED -> {
                     val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
                     if (state == BluetoothAdapter.STATE_ON && wantForeground) {
+                        logTransition("Bluetooth on; rebinding HID proxy")
                         lastDebugReason = "bluetooth on; rebinding HID proxy"
-                        closeProxyQuietly()
                         registered = false
+                        hostConnected = false
+                        connectedHost = null
                         registrationInFlight = false
+                        closeProxyQuietly()
                         ensureProxy()
-                        attemptReconnect()
                     } else if (state == BluetoothAdapter.STATE_OFF) {
                         registered = false
+                        hostConnected = false
+                        connectedHost = null
                         registrationInFlight = false
                         closeProxyQuietly()
                         recordFailure(HidFailure.BLUETOOTH_OFF, "Bluetooth STATE_OFF")
@@ -117,9 +133,12 @@ class HidController(
                 }
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
                     val device = deviceFrom(intent)
-                    if (device != null && device.address == host?.address) {
-                        setStatus(Status.DISCONNECTED, null)
-                        scheduleReconnect()
+                    if (device != null && device.address == (connectedHost?.address ?: host?.address)) {
+                        hostConnected = false
+                        hostConnecting = false
+                        connectedHost = null
+                        publishLinkStatus()
+                        if (wantForeground && registered) scheduleReconnect()
                     }
                 }
             }
@@ -132,9 +151,16 @@ class HidController(
             hidDevice = proxy as BluetoothHidDevice
             hidSupported = true
             proxyRequested = true
+            closingProxy = false
             lastDebugReason = "HID proxy connected"
-            if (wantForeground && !releasing) {
+            logTransition("HID proxy connected")
+            if (wantForeground && !releasing && !registrationStopped) {
                 beginRegistration(clearStale = false)
+            } else if (registrationStopped) {
+                recordFailure(
+                    HidFailure.REGISTRATION_STOPPED,
+                    "registration stopped after $failedRegisterAttempts rejects",
+                )
             }
         }
 
@@ -143,9 +169,16 @@ class HidController(
             hidDevice = null
             proxyRequested = false
             registered = false
+            hostConnected = false
+            connectedHost = null
             registrationInFlight = false
+            logTransition("HID proxy disconnected")
+            if (closingProxy) {
+                closingProxy = false
+                return
+            }
             recordFailure(HidFailure.PROXY_NOT_CONNECTED, "HID profile disconnected")
-            if (wantForeground && !releasing) {
+            if (wantForeground && !releasing && !registrationStopped) {
                 mainHandler.postDelayed({ ensureProxy() }, 400)
             }
         }
@@ -156,30 +189,50 @@ class HidController(
             mainHandler.post {
                 mainHandler.removeCallbacks(registerTimeoutRunnable)
                 registrationInFlight = false
-                registered = isRegistered
                 lastAppStatusRegistered = isRegistered
                 lastDebugReason = "onAppStatusChanged registered=$isRegistered"
+                logTransition("onAppStatusChanged registered=$isRegistered")
                 if (isRegistered) {
+                    registered = true
+                    registrationStopped = false
                     failedRegisterAttempts = 0
                     clearingStaleRegistration = false
+                    expectingUnregister = false
                     lastError = null
+                    lastFailure = null
                     lastRegisterAccepted = true
                     if (pluggedDevice != null) {
                         rememberHost(pluggedDevice)
                         host = pluggedDevice
                     }
+                    publishLinkStatus()
                     connectSavedHost()
                 } else {
-                    val staleClear = clearingStaleRegistration ||
+                    registered = false
+                    hostConnected = false
+                    connectedHost = null
+                    val staleClear = expectingUnregister ||
+                        clearingStaleRegistration ||
                         System.currentTimeMillis() < ignoreUnregisterUntilMs
                     if (releasing || staleClear || !wantForeground) {
-                        setStatus(Status.DISCONNECTED, lastError)
+                        if (expectingUnregister) {
+                            expectingUnregister = false
+                            clearingStaleRegistration = false
+                            mainHandler.removeCallbacks(continueRegisterRunnable)
+                            if (wantForeground && !releasing && !registrationStopped) {
+                                mainHandler.postDelayed(
+                                    continueRegisterRunnable,
+                                    HidRegistrationPolicy.STALE_CLEAR_DELAY_MS,
+                                )
+                            }
+                        } else {
+                            publishLinkStatus()
+                        }
                     } else {
-                        recordFailure(
+                        onRegistrationFailed(
                             HidFailure.REGISTRATION_REJECTED,
                             "onAppStatusChanged registered=false",
                         )
-                        scheduleRegisterRetry()
                     }
                 }
             }
@@ -187,26 +240,35 @@ class HidController(
 
         override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
             mainHandler.post {
+                logTransition("host ${safeName(device)} state=${connectionStateName(state)}")
                 when (state) {
                     BluetoothProfile.STATE_CONNECTED -> {
                         connecting.set(false)
+                        hostConnecting = false
+                        hostConnected = true
                         reconnectPolicy.reset()
                         mainHandler.removeCallbacks(reconnectRunnable)
                         rememberHost(device)
                         host = device
-                        setStatus(Status.CONNECTED, null)
+                        connectedHost = device
+                        publishLinkStatus()
                     }
                     BluetoothProfile.STATE_CONNECTING -> {
                         host = device
-                        setStatus(Status.CONNECTING, null)
+                        hostConnecting = true
+                        publishLinkStatus()
                     }
                     BluetoothProfile.STATE_DISCONNECTING -> {
-                        setStatus(Status.CONNECTING, null)
+                        hostConnecting = true
+                        publishLinkStatus()
                     }
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         connecting.set(false)
-                        if (host?.address == device.address) {
-                            setStatus(Status.DISCONNECTED, lastError)
+                        hostConnecting = false
+                        if (connectedHost?.address == device.address || host?.address == device.address) {
+                            hostConnected = false
+                            connectedHost = null
+                            publishLinkStatus()
                         }
                         if (wantForeground && registered) scheduleReconnect()
                     }
@@ -235,7 +297,11 @@ class HidController(
         override fun onVirtualCableUnplug(device: BluetoothDevice) {
             mainHandler.post {
                 connecting.set(false)
-                setStatus(Status.DISCONNECTED, null)
+                hostConnected = false
+                hostConnecting = false
+                connectedHost = null
+                logTransition("virtual cable unplug ${safeName(device)}")
+                publishLinkStatus()
                 if (wantForeground) scheduleReconnect()
             }
         }
@@ -269,6 +335,13 @@ class HidController(
             recordFailure(HidFailure.PERMISSION_MISSING, "BLUETOOTH_CONNECT/ADVERTISE missing")
             return
         }
+        if (registrationStopped && !registered) {
+            recordFailure(
+                HidFailure.REGISTRATION_STOPPED,
+                "registration stopped after $failedRegisterAttempts rejects",
+            )
+            return
+        }
         ensureProxy()
         attemptReconnect()
     }
@@ -283,9 +356,11 @@ class HidController(
     fun retryNow() {
         reconnectPolicy.reset()
         failedRegisterAttempts = 0
+        registrationStopped = false
         lastError = null
         lastFailure = null
         lastDebugReason = "retry"
+        logTransition("Retry")
         if (!hasHidPermissions()) {
             recordFailure(HidFailure.PERMISSION_MISSING, "retry without permission")
             return
@@ -318,9 +393,12 @@ class HidController(
         mainHandler.removeCallbacks(continueRegisterRunnable)
         unregisterQuietly()
         registered = false
+        hostConnected = false
+        connectedHost = null
         registrationInFlight = false
         closeProxyQuietly()
         lastDebugReason = "released"
+        logTransition("released")
     }
 
     fun selectHost(device: BluetoothDevice) {
@@ -328,7 +406,7 @@ class HidController(
         host = device
         reconnectPolicy.reset()
         if (!registered) {
-            beginRegistration(clearStale = true)
+            beginRegistration(clearStale = failedRegisterAttempts > 0)
         }
         connectTo(device)
     }
@@ -353,7 +431,7 @@ class HidController(
         val failure = lastFailure?.code ?: "none"
         val proxy = if (hidDevice != null) "connected" else "missing"
         val accepted = lastRegisterAccepted?.toString() ?: "n/a"
-        return "code=$failure registered=$registered proxy=$proxy registerApp=$accepted attempts=$failedRegisterAttempts reason=$lastDebugReason"
+        return "code=$failure registered=$registered hostConnected=$hostConnected proxy=$proxy registerApp=$accepted attempts=$failedRegisterAttempts reason=$lastDebugReason"
     }
 
     @SuppressLint("MissingPermission")
@@ -377,6 +455,10 @@ class HidController(
             appVersion = appVersion,
             androidVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             failure = lastFailure,
+            transitionLog = snapshotTransitionLog(),
+            registered = registered,
+            lastSendReport = lastSendReport,
+            failedRegisterAttempts = failedRegisterAttempts,
         )
     }
 
@@ -461,6 +543,24 @@ class HidController(
         }
     }
 
+    fun testMouseSquare() {
+        logTransition("Test mouse: small square")
+        sendHandler.post {
+            val steps = listOf(16 to 0, 0 to 16, -16 to 0, 0 to -16)
+            for ((dx, dy) in steps) {
+                repeat(4) {
+                    sendMouseReport(0, dx, dy, 0, 0, logAlways = true)
+                    sleepQuiet(20)
+                }
+            }
+        }
+    }
+
+    fun testKeyboardHidOk() {
+        logTransition("Test keyboard: hid ok")
+        typeText("hid ok", pressEnterAfter = false)
+    }
+
     fun toggleModifier(mask: Int): Int {
         stickyModifiers = stickyModifiers xor mask
         return stickyModifiers
@@ -519,50 +619,68 @@ class HidController(
     }
 
     @SuppressLint("MissingPermission")
-    private fun sendMouseReport(buttonMask: Int, dx: Int, dy: Int, wheel: Int, pan: Int) {
-        val device = host ?: return
-        val proxy = hidDevice ?: return
-        if (status != Status.CONNECTED) return
-        try {
-            proxy.sendReport(
-                device,
-                HidDescriptors.REPORT_ID_MOUSE,
-                HidReports.mouse(buttonMask, dx, dy, wheel, pan),
-            )
+    private fun sendMouseReport(
+        buttonMask: Int,
+        dx: Int,
+        dy: Int,
+        wheel: Int,
+        pan: Int,
+        logAlways: Boolean = false,
+    ): Boolean {
+        return sendHidReport(
+            reportId = HidDescriptors.REPORT_ID_MOUSE,
+            data = HidReports.mouse(buttonMask, dx, dy, wheel, pan),
+            label = "mouse",
+            logAlways = logAlways,
+        )
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun sendConsumerReport(usage: Int): Boolean {
+        return sendHidReport(
+            reportId = HidDescriptors.REPORT_ID_CONSUMER,
+            data = HidReports.consumer(usage),
+            label = "consumer",
+            logAlways = false,
+        )
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun sendKeyboardReport(modifiers: Int, usage: Int): Boolean {
+        return sendHidReport(
+            reportId = HidDescriptors.REPORT_ID_KEYBOARD,
+            data = HidReports.keyboard(modifiers, usage),
+            label = "keyboard",
+            logAlways = usage != 0,
+        )
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun sendHidReport(
+        reportId: Int,
+        data: ByteArray,
+        label: String,
+        logAlways: Boolean,
+    ): Boolean {
+        val device = connectedHost
+        val proxy = hidDevice
+        if (!HidLinkStatus.canSendReports(registered, hostConnected) || device == null || proxy == null) {
+            lastSendReport = "$label id=$reportId skipped registered=$registered hostConnected=$hostConnected"
+            if (logAlways) logTransition("sendReport $lastSendReport")
+            return false
+        }
+        return try {
+            val ok = proxy.sendReport(device, reportId, data)
+            lastSendReport = "$label id=$reportId bytes=${data.size} result=$ok"
+            if (logAlways || !ok) {
+                logTransition("sendReport $lastSendReport")
+            }
+            ok
         } catch (error: SecurityException) {
+            lastSendReport = "$label id=$reportId SecurityException"
+            logTransition("sendReport $lastSendReport")
             recordFailure(HidFailure.PERMISSION_MISSING, "sendReport SecurityException")
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun sendConsumerReport(usage: Int) {
-        val device = host ?: return
-        val proxy = hidDevice ?: return
-        if (status != Status.CONNECTED) return
-        try {
-            proxy.sendReport(
-                device,
-                HidDescriptors.REPORT_ID_CONSUMER,
-                HidReports.consumer(usage),
-            )
-        } catch (error: SecurityException) {
-            recordFailure(HidFailure.PERMISSION_MISSING, "sendConsumer SecurityException")
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun sendKeyboardReport(modifiers: Int, usage: Int) {
-        val device = host ?: return
-        val proxy = hidDevice ?: return
-        if (status != Status.CONNECTED) return
-        try {
-            proxy.sendReport(
-                device,
-                HidDescriptors.REPORT_ID_KEYBOARD,
-                HidReports.keyboard(modifiers, usage),
-            )
-        } catch (error: SecurityException) {
-            recordFailure(HidFailure.PERMISSION_MISSING, "sendKeyboard SecurityException")
+            false
         }
     }
 
@@ -582,7 +700,9 @@ class HidController(
             return
         }
         if (hidDevice != null) {
-            if (!registered) beginRegistration(clearStale = failedRegisterAttempts > 0)
+            if (!registered && !registrationStopped) {
+                beginRegistration(clearStale = failedRegisterAttempts > 0)
+            }
             return
         }
         if (proxyRequested) {
@@ -598,12 +718,13 @@ class HidController(
             recordFailure(HidFailure.PROXY_UNAVAILABLE, "getProfileProxy returned false")
         } else {
             lastDebugReason = "requested HID proxy"
+            logTransition("requested HID proxy")
             notifyListeners()
         }
     }
 
     private fun beginRegistration(clearStale: Boolean) {
-        if (releasing || !wantForeground) return
+        if (releasing || !wantForeground || registrationStopped) return
         if (registered || registrationInFlight) return
         if (!hasHidPermissions()) {
             recordFailure(HidFailure.PERMISSION_MISSING, "register without permission")
@@ -616,13 +737,15 @@ class HidController(
             return
         }
         registrationInFlight = true
-        if (clearStale && HidRegistrationPolicy.shouldClearStaleRegistration(failedRegisterAttempts)) {
+        if (clearStale && HidRegistrationPolicy.shouldClearStaleRegistration(failedRegisterAttempts.coerceAtLeast(1))) {
             clearingStaleRegistration = true
-            ignoreUnregisterUntilMs = System.currentTimeMillis() + 800L
+            expectingUnregister = true
+            ignoreUnregisterUntilMs = System.currentTimeMillis() + HidRegistrationPolicy.UNREGISTER_WAIT_MS
             lastDebugReason = "unregister stale HID app"
+            logTransition("unregister stale HID registration")
             unregisterQuietly()
             mainHandler.removeCallbacks(continueRegisterRunnable)
-            mainHandler.postDelayed(continueRegisterRunnable, HidRegistrationPolicy.STALE_CLEAR_DELAY_MS)
+            mainHandler.postDelayed(continueRegisterRunnable, HidRegistrationPolicy.UNREGISTER_WAIT_MS)
         } else {
             registerAppNow()
         }
@@ -631,7 +754,8 @@ class HidController(
     @SuppressLint("MissingPermission")
     private fun registerAppNow() {
         clearingStaleRegistration = false
-        if (releasing || !wantForeground) {
+        expectingUnregister = false
+        if (releasing || !wantForeground || registrationStopped) {
             registrationInFlight = false
             return
         }
@@ -662,18 +786,16 @@ class HidController(
                 hidCallback,
             )
             lastRegisterAccepted = accepted
+            logTransition("registerApp result=$accepted")
             if (!accepted) {
                 registrationInFlight = false
-                failedRegisterAttempts++
                 val descriptorOk = HidDescriptorCheck.aospWellFormed()
-                recordFailure(
+                onRegistrationFailed(
                     HidFailure.REGISTRATION_REFUSED,
                     "registerApp returned false; proxy=${hidDevice != null}; " +
                         "registered=$registered; descriptorBytes=${HidDescriptors.DESCRIPTOR.size}; " +
-                        "aospDescriptorOk=$descriptorOk; attempt=$failedRegisterAttempts",
+                        "aospDescriptorOk=$descriptorOk; subclass=COMBO; qos=default",
                 )
-                rebindProxyAfterRefusal()
-                scheduleRegisterRetry()
             } else {
                 lastDebugReason = "registerApp accepted, waiting for callback"
                 notifyListeners()
@@ -688,34 +810,44 @@ class HidController(
             )
         } catch (error: IllegalArgumentException) {
             registrationInFlight = false
-            recordFailure(
+            onRegistrationFailed(
                 HidFailure.REGISTRATION_REJECTED,
                 "registerApp IllegalArgumentException: ${error.message ?: "invalid SDP settings"}",
             )
         } catch (error: Exception) {
             registrationInFlight = false
-            recordFailure(
+            onRegistrationFailed(
                 HidFailure.REGISTRATION_REJECTED,
                 "registerApp ${error.javaClass.simpleName}: ${error.message ?: "no message"}",
             )
         }
     }
 
-    private fun rebindProxyAfterRefusal() {
-        lastDebugReason = "$lastDebugReason; rebinding HID proxy"
-        closeProxyQuietly()
+    private fun onRegistrationFailed(failure: HidFailure, reason: String) {
+        failedRegisterAttempts++
         registered = false
-        if (wantForeground && !releasing) {
-            mainHandler.postDelayed({ ensureProxy() }, 250)
+        if (HidRegistrationPolicy.shouldStop(failedRegisterAttempts)) {
+            registrationStopped = true
+            mainHandler.removeCallbacks(continueRegisterRunnable)
+            mainHandler.removeCallbacks(registerTimeoutRunnable)
+            recordFailure(
+                HidFailure.REGISTRATION_STOPPED,
+                "$reason; stopped after $failedRegisterAttempts rejects",
+            )
+            return
         }
+        recordFailure(failure, "$reason; attempt=$failedRegisterAttempts")
+        scheduleRegisterRetry()
     }
 
     private fun scheduleRegisterRetry() {
-        if (!wantForeground || releasing || registered) return
+        if (!wantForeground || releasing || registered || registrationStopped) return
         mainHandler.removeCallbacks(reconnectRunnable)
+        mainHandler.removeCallbacks(continueRegisterRunnable)
         val delay = HidRegistrationPolicy.nextDelayMs(failedRegisterAttempts.coerceAtLeast(1))
+        logTransition("register retry in ${delay}ms")
         mainHandler.postDelayed({
-            if (wantForeground && !registered && !releasing) {
+            if (wantForeground && !registered && !releasing && !registrationStopped) {
                 beginRegistration(clearStale = true)
             }
         }, delay)
@@ -733,10 +865,12 @@ class HidController(
 
     private fun closeProxyQuietly() {
         val proxy = hidDevice ?: return
+        closingProxy = true
         try {
             adapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, proxy)
         } catch (error: Exception) {
             Log.w(TAG, "closeProfileProxy failed", error)
+            closingProxy = false
         }
         hidDevice = null
         proxyRequested = false
@@ -750,6 +884,13 @@ class HidController(
         }
         if (adapter?.isEnabled != true) {
             recordFailure(HidFailure.BLUETOOTH_OFF, "reconnect while Bluetooth off")
+            return
+        }
+        if (registrationStopped && !registered) {
+            recordFailure(
+                HidFailure.REGISTRATION_STOPPED,
+                "registration stopped after $failedRegisterAttempts rejects",
+            )
             return
         }
         if (hidDevice == null) {
@@ -766,9 +907,15 @@ class HidController(
     @SuppressLint("MissingPermission")
     private fun connectSavedHost() {
         val address = preferences.lastHostAddress ?: return
+        val live = connectedHost
+        if (live != null && live.address.equals(address, ignoreCase = true) && hostConnected) {
+            publishLinkStatus()
+            return
+        }
         val currentAdapter = adapter ?: return
         try {
-            val device = currentAdapter.getRemoteDevice(address)
+            val device = live?.takeIf { it.address.equals(address, ignoreCase = true) }
+                ?: currentAdapter.getRemoteDevice(address)
             host = device
             hostName = preferences.lastHostName ?: safeName(device)
             connectTo(device)
@@ -788,38 +935,48 @@ class HidController(
             val state = proxy.getConnectionState(device)
             if (state == BluetoothProfile.STATE_CONNECTED) {
                 host = device
-                setStatus(Status.CONNECTED, null)
+                connectedHost = connectedHost ?: device
+                hostConnected = true
+                hostConnecting = false
+                publishLinkStatus()
                 return
             }
-            if (state == BluetoothProfile.STATE_CONNECTING) {
-                setStatus(Status.CONNECTING, null)
+            if (state == BluetoothProfile.STATE_CONNECTING || connecting.get()) {
+                hostConnecting = true
+                publishLinkStatus()
                 return
             }
             if (!connecting.compareAndSet(false, true)) return
-            setStatus(Status.CONNECTING, null)
+            hostConnecting = true
+            publishLinkStatus()
+            logTransition("connect ${safeName(device)}")
             val started = proxy.connect(device)
             if (!started) {
                 connecting.set(false)
+                hostConnecting = false
                 recordFailure(HidFailure.CONNECT_REJECTED, "connect() returned false")
                 scheduleReconnect()
             } else {
                 mainHandler.postDelayed({
-                    if (status != Status.CONNECTED) {
+                    if (!hostConnected) {
                         connecting.set(false)
+                        hostConnecting = false
                         scheduleReconnect()
                     }
                 }, 6_000)
             }
         } catch (error: SecurityException) {
             connecting.set(false)
+            hostConnecting = false
             recordFailure(HidFailure.PERMISSION_MISSING, "connect SecurityException")
         }
     }
 
     private fun scheduleReconnect() {
         if (!wantForeground) return
-        if (status == Status.CONNECTED) return
+        if (registered && hostConnected) return
         if (!hasSavedHost()) return
+        if (!registered) return
         mainHandler.removeCallbacks(reconnectRunnable)
         val delay = reconnectPolicy.nextDelayMs()
         mainHandler.postDelayed(reconnectRunnable, delay)
@@ -859,16 +1016,58 @@ class HidController(
         lastFailure = failure
         lastDebugReason = reason
         lastErrorAtMs = System.currentTimeMillis()
-        setStatus(Status.DISCONNECTED, "${failure.message} Reason: $reason")
+        logTransition("${failure.code}: $reason")
+        setStatus(Status.DISCONNECTED, failure.message)
+    }
+
+    private fun publishLinkStatus() {
+        val next = HidLinkStatus.displayStatus(
+            registered = registered,
+            hostConnected = hostConnected,
+            hostConnecting = hostConnecting || connecting.get(),
+        )
+        when (next) {
+            Status.CONNECTED -> setStatus(Status.CONNECTED, null)
+            Status.CONNECTING -> {
+                val message = when {
+                    hostConnected && !registered -> "Laptop linked. Waiting for HID registration…"
+                    registered && !hostConnected -> "HID registered. Connecting to laptop…"
+                    else -> lastError
+                }
+                setStatus(Status.CONNECTING, message)
+            }
+            Status.DISCONNECTED -> setStatus(Status.DISCONNECTED, lastError)
+        }
     }
 
     private fun setStatus(newStatus: Status, error: String?) {
+        val previous = status
         status = newStatus
         if (error != null) lastError = error
         if (newStatus == Status.CONNECTED) {
             lastError = null
         }
+        if (previous != newStatus) {
+            logTransition("status $previous -> $newStatus")
+        }
         notifyListeners()
+    }
+
+    private fun logTransition(message: String) {
+        val line = "${formatTimestamp(System.currentTimeMillis())} $message"
+        synchronized(transitionLog) {
+            transitionLog.addLast(line)
+            while (transitionLog.size > TRANSITION_LOG_LIMIT) {
+                transitionLog.removeFirst()
+            }
+        }
+        notifyListeners()
+    }
+
+    private fun snapshotTransitionLog(): List<String> {
+        synchronized(transitionLog) {
+            return transitionLog.toList()
+        }
     }
 
     private fun runtimePermissionStates(): List<PermissionState> {
@@ -913,16 +1112,20 @@ class HidController(
         val proxy = hidDevice ?: return "HID proxy not connected"
         val currentAdapter = adapter ?: return "unknown"
         return try {
-            when (proxy.getConnectionState(currentAdapter.getRemoteDevice(address))) {
-                BluetoothProfile.STATE_CONNECTED -> "connected"
-                BluetoothProfile.STATE_CONNECTING -> "connecting"
-                BluetoothProfile.STATE_DISCONNECTING -> "disconnecting"
-                BluetoothProfile.STATE_DISCONNECTED -> "disconnected"
-                else -> "unknown"
-            }
+            val device = connectedHost?.takeIf { it.address.equals(address, ignoreCase = true) }
+                ?: currentAdapter.getRemoteDevice(address)
+            connectionStateName(proxy.getConnectionState(device))
         } catch (error: Exception) {
             "unavailable (${error.javaClass.simpleName})"
         }
+    }
+
+    private fun connectionStateName(state: Int): String = when (state) {
+        BluetoothProfile.STATE_CONNECTED -> "connected"
+        BluetoothProfile.STATE_CONNECTING -> "connecting"
+        BluetoothProfile.STATE_DISCONNECTING -> "disconnecting"
+        BluetoothProfile.STATE_DISCONNECTED -> "disconnected"
+        else -> "unknown"
     }
 
     private fun formatTimestamp(timeMs: Long?): String {
@@ -958,5 +1161,6 @@ class HidController(
         private const val TAG = "HidController"
         private const val PIXELS_PER_WHEEL_TICK = 28f
         private const val PIXELS_PER_PAN_TICK = 32f
+        private const val TRANSITION_LOG_LIMIT = 20
     }
 }

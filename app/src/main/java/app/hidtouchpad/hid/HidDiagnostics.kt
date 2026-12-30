@@ -21,6 +21,10 @@ data class HidDiagnosticsSnapshot(
     val appVersion: String,
     val androidVersion: String,
     val failure: HidFailure?,
+    val transitionLog: List<String> = emptyList(),
+    val registered: Boolean = false,
+    val lastSendReport: String = "none",
+    val failedRegisterAttempts: Int = 0,
 ) {
     fun asPlainText(): String = buildString {
         appendLine("HID Touchpad diagnostics")
@@ -40,6 +44,15 @@ data class HidDiagnosticsSnapshot(
         appendLine("Saved address: $savedHostAddress")
         appendLine("Host bond state: $hostBondState")
         appendLine("Host connection: $hostConnectionState")
+        appendLine("Registered: ${if (registered) "yes" else "no"}")
+        appendLine("Last sendReport: $lastSendReport")
+        appendLine()
+        appendLine("Recent state changes:")
+        if (transitionLog.isEmpty()) {
+            appendLine("(none)")
+        } else {
+            transitionLog.forEach { appendLine(it) }
+        }
         appendLine()
         appendLine("What to try:")
         recoverySteps().forEachIndexed { index, step ->
@@ -62,13 +75,24 @@ data class HidDiagnosticsSnapshot(
                 !hidProxyConnected && bluetoothOn -> {
                 steps += "Another app may hold Bluetooth keyboard/mouse mode: force stop other remote/touchpad apps."
                 steps += "Turn Bluetooth off and on."
+                if (registrationRejectedRepeatedly()) {
+                    steps += REPEATED_REJECT_REBOOT_STEP
+                }
                 steps += "On Windows: Settings > Bluetooth & devices > remove Pixel, then pair again."
             }
-            failure == HidFailure.REGISTRATION_REJECTED ||
+            failure == HidFailure.REGISTRATION_STOPPED ||
+                failure == HidFailure.REGISTRATION_REJECTED ||
                 failure == HidFailure.REGISTRATION_TIMEOUT ||
                 appStatusChanged == "registered=false" -> {
+                steps += "Another app may hold Bluetooth keyboard/mouse mode: force stop other remote/touchpad apps."
                 steps += "Turn Bluetooth off and on."
+                if (registrationRejectedRepeatedly()) {
+                    steps += REPEATED_REJECT_REBOOT_STEP
+                }
                 steps += "On Windows: Settings > Bluetooth & devices > remove Pixel, then pair again."
+            }
+            registered && hostConnectionState == "connected" -> {
+                steps += "The phone is registered and the laptop is connected. Tap Test mouse. If the pointer still does not move, remove the phone on Windows and pair again so Windows reloads the HID descriptor."
             }
             failure == HidFailure.PROXY_UNAVAILABLE || failure == HidFailure.PROXY_NOT_CONNECTED -> {
                 steps += "Turn Bluetooth off and on, then tap Retry."
@@ -85,5 +109,14 @@ data class HidDiagnosticsSnapshot(
             steps += "Then tap Retry."
         }
         return steps
+    }
+
+    private fun registrationRejectedRepeatedly(): Boolean {
+        return failure == HidFailure.REGISTRATION_STOPPED || failedRegisterAttempts >= 2
+    }
+
+    companion object {
+        const val REPEATED_REJECT_REBOOT_STEP =
+            "Uninstall other Bluetooth remote/touchpad/keyboard apps, then restart the phone"
     }
 }

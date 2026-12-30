@@ -33,6 +33,8 @@ fun DiagnosticsSheet(
     onRetry: () -> Unit,
     onOpenBluetoothSettings: () -> Unit,
     onOpenAppPermissions: () -> Unit,
+    onTestMouse: () -> Unit,
+    onTestKeyboard: () -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -70,6 +72,8 @@ fun DiagnosticsSheet(
             DiagnosticRow("HID service", if (snapshot.hidProxyConnected) "Ready" else "Not ready")
             DiagnosticRow("Register result", snapshot.registerAppResult)
             DiagnosticRow("Registration callback", snapshot.appStatusChanged)
+            DiagnosticRow("Registered", if (snapshot.registered) "Yes" else "No")
+            DiagnosticRow("Register attempts failed", snapshot.failedRegisterAttempts.toString())
             DiagnosticRow("Last error", snapshot.lastErrorCode)
             DiagnosticRow("Last reason", snapshot.lastErrorReason)
             DiagnosticRow("Last error time", snapshot.lastErrorTimestamp)
@@ -77,8 +81,19 @@ fun DiagnosticsSheet(
             DiagnosticRow("Laptop address", snapshot.savedHostAddress)
             DiagnosticRow("Laptop pairing", snapshot.hostBondState)
             DiagnosticRow("Laptop connection", snapshot.hostConnectionState)
+            DiagnosticRow("Last sendReport", snapshot.lastSendReport)
             DiagnosticRow("App version", snapshot.appVersion)
             DiagnosticRow("Android", snapshot.androidVersion)
+            Spacer(Modifier.height(14.dp))
+            Text("Recent state changes", color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            if (snapshot.transitionLog.isEmpty()) {
+                Text("No state changes yet.", color = Muted, fontSize = 13.sp)
+            } else {
+                snapshot.transitionLog.forEach { line ->
+                    Text(line, color = SoftWhite, fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp))
+                }
+            }
             Spacer(Modifier.height(14.dp))
             Text("What to try", color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
@@ -92,6 +107,10 @@ fun DiagnosticsSheet(
             }
             Spacer(Modifier.height(8.dp))
             PrimaryButton("Retry", onRetry)
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton("Test mouse", onTestMouse)
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton("Test keyboard", onTestKeyboard)
             Spacer(Modifier.height(8.dp))
             SecondaryButton("Open Bluetooth settings", onOpenBluetoothSettings)
             Spacer(Modifier.height(8.dp))

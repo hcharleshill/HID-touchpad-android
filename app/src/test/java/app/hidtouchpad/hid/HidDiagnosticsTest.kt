@@ -40,11 +40,32 @@ class HidDiagnosticsTest {
         assertTrue(text.contains("HID Touchpad diagnostics"))
     }
 
+    @Test
+    fun repeatedRegistrationRejectAsksToUninstallOtherAppsAndRestart() {
+        val steps = sample(
+            failure = HidFailure.REGISTRATION_STOPPED,
+            registerAppResult = "false",
+            failedRegisterAttempts = 5,
+        ).recoverySteps()
+        assertTrue(steps.any { it.contains("Uninstall other Bluetooth remote/touchpad/keyboard apps, then restart the phone") })
+    }
+
+    @Test
+    fun firstRegistrationRefuseDoesNotYetAskForReboot() {
+        val steps = sample(
+            failure = HidFailure.REGISTRATION_REFUSED,
+            registerAppResult = "false",
+            failedRegisterAttempts = 1,
+        ).recoverySteps()
+        assertTrue(steps.none { it.contains("restart the phone") })
+    }
+
     private fun sample(
         bluetoothOn: Boolean = true,
         permissions: List<PermissionState> = listOf(PermissionState("BLUETOOTH_CONNECT", true)),
         registerAppResult: String = "true",
         failure: HidFailure? = null,
+        failedRegisterAttempts: Int = 0,
     ) = HidDiagnosticsSnapshot(
         bluetoothOn = bluetoothOn,
         permissions = permissions,
@@ -58,8 +79,9 @@ class HidDiagnosticsTest {
         savedHostAddress = "00:11:22:33:44:55",
         hostBondState = "paired",
         hostConnectionState = "disconnected",
-        appVersion = "1.3.1",
+        appVersion = "1.3.2",
         androidVersion = "Android 16 (API 36)",
         failure = failure,
+        failedRegisterAttempts = failedRegisterAttempts,
     )
 }

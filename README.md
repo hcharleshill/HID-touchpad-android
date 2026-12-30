@@ -8,7 +8,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 - Combined HID mouse + keyboard + media keys using Android `BluetoothHidDevice` (Android 9 / API 28 and newer)
 - Auto-reconnect to the last laptop when the app opens or returns to the foreground, with exponential backoff if the link drops
-- Status dot on every tab: green connected, amber connecting, red disconnected. When the status is red or amber, tap the dot or status text to open Diagnostics
+- Status dot on every tab: green only when HID registration succeeded and the laptop is connected; amber connecting; red disconnected. When the status is red or amber, tap the dot or status text to open Diagnostics. Each status line stays on screen for at least 1.5 seconds so a reconnect does not flicker the label
 - First-run pairing screen: pick a bonded computer or make the phone discoverable
 - Bottom tabs: **Touchpad**, **Present**, **Media**, **YouTube**, **Keypad**
 - Touchpad gestures:
@@ -41,7 +41,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.3.1.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.3.2.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -61,15 +61,17 @@ The published APK is signed with the Android debug key so it can be sideloaded. 
 
 If Windows paired the phone earlier as headphones or a generic device, remove that pairing and pair again after the app is open so Windows reads the HID descriptor.
 
+**Windows caches the HID descriptor at pairing.** If the status is green but the pointer does not move, or Media buttons do nothing after an upgrade, remove the phone from Windows Bluetooth devices and pair again so Windows reloads the descriptor.
+
 **Upgrading from 1.0.0:** version 1.1.0 adds a Consumer Control report for media keys. Windows caches the HID descriptor when the phone is paired. If the mouse and keyboard still work but Media buttons do nothing, remove the phone from Windows Bluetooth devices and pair again.
 
 After the first successful connection the app remembers the laptop and reconnects automatically the next time you open it.
 
 ## Using the app
 
-The status dot and laptop name stay visible on every tab. When the dot is red or amber, tap the dot or the status text to open **Diagnostics**. That sheet shows Bluetooth, permissions, HID registration, the last error, and the saved laptop, plus plain-English recovery steps. Use **Copy diagnostics** to paste the report.
+The status dot and laptop name stay visible on every tab. The green dot means this app is registered as the HID device **and** the laptop link is connected. When the dot is red or amber, tap the dot or the status text to open **Diagnostics**. That sheet shows the live Bluetooth and registration state, the last 20 state changes, `sendReport` results, and the saved laptop, plus plain-English recovery steps. Use **Test mouse** to move a small square and **Test keyboard** to type `hid ok`. Use **Copy diagnostics** to paste the report.
 
-If registration fails, the status line shows the exact reason, such as `registerApp returned false`, a missing Bluetooth permission, or a HID proxy that is not connected. Android allows only one HID Device registration at a time, so close other remote or touchpad apps if they are still running. After HID registration succeeds, the app reconnects to the saved laptop even if Windows already lists the phone as an input device.
+If registration fails, the status line shows the exact reason, such as `registerApp returned false`, a missing Bluetooth permission, or a HID proxy that is not connected. Android allows only one HID Device registration at a time. A leftover registration from this app, or another remote/touchpad/keyboard app, makes `registerApp` return false. The app retries with a growing delay and then stops instead of looping. If registration is rejected repeatedly, uninstall other Bluetooth remote/touchpad/keyboard apps, then restart the phone. A reboot clears a stale HID Device registration in the Bluetooth stack. After HID registration succeeds, the app reconnects to the saved laptop even if Windows already lists the phone as an input device.
 
 ### Touchpad
 
@@ -150,7 +152,7 @@ app/build/outputs/apk/release/app-release.apk
 - `app/src/main/java/app/hidtouchpad/gesture` — gesture engine and pointer math
 - `app/src/main/java/app/hidtouchpad/input` — text diff, US HID keymap, YouTube shortcuts, media usages, and 2FA code cleanup
 - `app/src/main/java/app/hidtouchpad/ui` — pairing, tabs, touchpad, presentation, media, YouTube, and keypad screens
-- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, media reports, HID descriptor layout, registration retry policy, code sanitizing, pointer math, and reconnect backoff
+- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, media reports, HID descriptor layout, registration retry policy, status hold, code sanitizing, pointer math, and reconnect backoff
 
 ## License
 

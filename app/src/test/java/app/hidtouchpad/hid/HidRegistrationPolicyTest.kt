@@ -24,7 +24,16 @@ class HidRegistrationPolicyTest {
         assertTrue(HidFailure.PERMISSION_MISSING.message.contains("Bluetooth permission missing"))
         assertTrue(HidFailure.PROXY_UNAVAILABLE.message.contains("HID Device profile is unavailable"))
         assertTrue(HidFailure.PROXY_NOT_CONNECTED.message.contains("not connected yet"))
-        assertTrue(HidRegistrationPolicy.shouldClearStaleRegistration(0))
+        assertTrue(!HidRegistrationPolicy.shouldClearStaleRegistration(0))
+        assertTrue(HidRegistrationPolicy.shouldClearStaleRegistration(1))
         assertTrue(HidRegistrationPolicy.shouldShowRefusedHelp(1))
+    }
+
+    @Test
+    fun registrationStopsAfterFiveRejects() {
+        assertTrue(!HidRegistrationPolicy.shouldStop(4))
+        assertTrue(HidRegistrationPolicy.shouldStop(5))
+        assertEquals("REGISTRATION_STOPPED", HidFailure.REGISTRATION_STOPPED.code)
+        assertTrue(HidFailure.REGISTRATION_STOPPED.message.contains("restart the phone"))
     }
 }

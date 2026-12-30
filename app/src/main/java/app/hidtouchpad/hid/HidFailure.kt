@@ -30,11 +30,15 @@ enum class HidFailure(
     ),
     REGISTRATION_REFUSED(
         "REGISTRATION_REFUSED",
-        "registerApp returned false. HID registration was refused.",
+        "registerApp returned false. Another app, or a leftover registration from this app, may hold Bluetooth keyboard/mouse mode.",
     ),
     REGISTRATION_REJECTED(
         "REGISTRATION_REJECTED",
         "Bluetooth rejected HID registration. Toggle Bluetooth off and on, then tap Retry.",
+    ),
+    REGISTRATION_STOPPED(
+        "REGISTRATION_STOPPED",
+        "HID registration stopped after several rejects. Uninstall other Bluetooth remote/touchpad/keyboard apps, then restart the phone, and tap Retry in Diagnostics.",
     ),
     REGISTRATION_TIMEOUT(
         "REGISTRATION_TIMEOUT",
