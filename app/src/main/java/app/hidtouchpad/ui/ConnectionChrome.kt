@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Mouse
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +39,7 @@ enum class AppTab(
     TOUCHPAD("Touchpad", Icons.Outlined.Mouse),
     PRESENTATION("Present", Icons.Outlined.Slideshow),
     MEDIA("Media", Icons.Outlined.MusicNote),
+    YOUTUBE("YouTube", Icons.Outlined.SmartDisplay),
     NUMPAD("Keypad", Icons.Outlined.Dialpad),
 }
 
@@ -142,7 +144,8 @@ fun AppTabBar(
                 Text(
                     tab.label,
                     color = if (active) NightBlack else SoftWhite,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
+                    maxLines = 1,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 )
             }

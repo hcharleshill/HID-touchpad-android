@@ -49,6 +49,13 @@ class AppPreferences(context: Context) {
             prefs.edit().putBoolean(KEY_ENTER_AFTER_SEND, value).apply()
         }
 
+    /** Off by default. When on, phone volume keys seek YouTube by 10 seconds. */
+    var youtubeVolumeSeek: Boolean
+        get() = prefs.getBoolean(KEY_YOUTUBE_VOLUME_SEEK, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_YOUTUBE_VOLUME_SEEK, value).apply()
+        }
+
     companion object {
         const val DEFAULT_SENSITIVITY = 1.35f
         private const val PREFS = "hid_touchpad"
@@ -59,5 +66,6 @@ class AppPreferences(context: Context) {
         private const val KEY_SEEN_HELP = "seen_gesture_help"
         private const val KEY_STRIP_CODE = "strip_code_separators"
         private const val KEY_ENTER_AFTER_SEND = "press_enter_after_send"
+        private const val KEY_YOUTUBE_VOLUME_SEEK = "youtube_volume_seek"
     }
 }

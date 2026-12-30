@@ -21,6 +21,7 @@ import app.hidtouchpad.MainActivity
 import app.hidtouchpad.data.AppPreferences
 import app.hidtouchpad.hid.HidController
 import app.hidtouchpad.input.KeyMapper
+import app.hidtouchpad.input.YouTubeShortcuts
 
 private enum class Screen { PAIRING, MAIN }
 
@@ -39,6 +40,7 @@ fun HidTouchpadRoot(
     var showHelp by remember { mutableStateOf(!preferences.seenGestureHelp) }
     var sensitivity by remember { mutableFloatStateOf(preferences.sensitivity) }
     var naturalScroll by remember { mutableStateOf(preferences.naturalScroll) }
+    var youtubeVolumeSeek by remember { mutableStateOf(preferences.youtubeVolumeSeek) }
 
     DisposableEffect(hid) {
         val listener = HidController.Listener { tick++ }
@@ -46,19 +48,23 @@ fun HidTouchpadRoot(
         onDispose { hid.removeListener(listener) }
     }
 
-    DisposableEffect(tab, screen) {
+    DisposableEffect(tab, screen, youtubeVolumeSeek) {
         val presenting = screen == Screen.MAIN && tab == AppTab.PRESENTATION
-        activity.captureVolumeKeys = presenting
-        activity.onPresentationVolumeKey = if (presenting) {
-            { volumeUp ->
+        val youtubeSeek = screen == Screen.MAIN && tab == AppTab.YOUTUBE && youtubeVolumeSeek
+        activity.captureVolumeKeys = presenting || youtubeSeek
+        activity.onVolumeKey = when {
+            presenting -> { volumeUp ->
                 hid.tapKey(if (volumeUp) KeyMapper.KEY_PAGE_DOWN else KeyMapper.KEY_PAGE_UP)
             }
-        } else {
-            null
+            youtubeSeek -> { volumeUp ->
+                val stroke = if (volumeUp) YouTubeShortcuts.forward10Seconds else YouTubeShortcuts.back10Seconds
+                hid.tapKey(stroke.usage, stroke.modifiers)
+            }
+            else -> null
         }
         onDispose {
             activity.captureVolumeKeys = false
-            activity.onPresentationVolumeKey = null
+            activity.onVolumeKey = null
         }
     }
 
@@ -101,6 +107,14 @@ fun HidTouchpadRoot(
                         )
                         AppTab.PRESENTATION -> PresentationScreen(hid)
                         AppTab.MEDIA -> MediaScreen(hid)
+                        AppTab.YOUTUBE -> YouTubeScreen(
+                            hid = hid,
+                            volumeSeekEnabled = youtubeVolumeSeek,
+                            onVolumeSeekChange = {
+                                youtubeVolumeSeek = it
+                                preferences.youtubeVolumeSeek = it
+                            },
+                        )
                         AppTab.NUMPAD -> NumberPadScreen(hid, preferences)
                     }
                 }

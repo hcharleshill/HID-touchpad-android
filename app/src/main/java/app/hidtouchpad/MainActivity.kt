@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         private set
 
     var captureVolumeKeys: Boolean = false
-    var onPresentationVolumeKey: ((volumeUp: Boolean) -> Unit)? = null
+    var onVolumeKey: ((volumeUp: Boolean) -> Unit)? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
             event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
         if (captureVolumeKeys && volumeKey) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                onPresentationVolumeKey?.invoke(event.keyCode == KeyEvent.KEYCODE_VOLUME_UP)
+                onVolumeKey?.invoke(event.keyCode == KeyEvent.KEYCODE_VOLUME_UP)
             }
             return true
         }

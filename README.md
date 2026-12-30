@@ -1,6 +1,6 @@
 # HID Touchpad for Android
 
-Turn an Android phone into a Bluetooth mouse, keyboard, presentation clicker, and media remote for a Windows laptop. The phone advertises itself as a standard Bluetooth HID combo device, so Windows uses its built-in drivers. No companion software is installed on the laptop.
+Turn an Android phone into a Bluetooth mouse, keyboard, presentation clicker, media remote, and YouTube remote for a Windows laptop. The phone advertises itself as a standard Bluetooth HID combo device, so Windows uses its built-in drivers. No companion software is installed on the laptop.
 
 This project is meant to replace a typical third-party “phone as touchpad” app: same large dark touch surface and bottom click buttons, without ads, upgrade prompts, or analytics.
 
@@ -10,7 +10,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 - Auto-reconnect to the last laptop when the app opens or returns to the foreground, with exponential backoff if the link drops
 - Status dot on every tab: green connected, amber connecting, red disconnected; tap the dot to retry
 - First-run pairing screen: pick a bonded computer or make the phone discoverable
-- Bottom tabs: **Touchpad**, **Present**, **Media**, **Keypad**
+- Bottom tabs: **Touchpad**, **Present**, **Media**, **YouTube**, **Keypad**
 - Touchpad gestures:
   - 1-finger move: cursor, with pointer acceleration
   - 1-finger tap: left click
@@ -26,6 +26,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 - Extra keys: Esc, Tab, arrows, sticky Ctrl / Alt / Win
 - Presentation clicker: Next / Previous (Page Down / Page Up), Start slideshow (F5), Start from current slide (Shift+F5), Black screen (B), End (Esc). While this tab is open, phone volume up / down also go to next / previous
 - Media remote: Play/Pause, Next, Previous, Stop, Volume up, Volume down, Mute (HID Consumer Control)
+- YouTube remote: keyboard shortcuts for play/pause (K), seek (J/L and arrows), volume, mute, fullscreen, theater, captions, next/previous video, speed, and restart. The YouTube browser window must be focused. Phone volume keys can seek ±10s while this tab is open (off by default)
 - Number pad: 0–9, `.`, Enter, Backspace, Tab using top-row digit keys so Num Lock does not matter
 - Paste a 2FA code from the phone clipboard, optionally strip spaces and dashes, then Send it to the PC. Clipboard contents are not logged or saved
 - Adjustable pointer sensitivity and natural scrolling
@@ -40,7 +41,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.1.0.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.2.0.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -90,6 +91,13 @@ The status dot and laptop name stay visible on every tab. Tap the dot to retry i
 - Play/Pause, next/previous track, Stop, volume, and Mute.
 - These use HID media keys, not the laptop’s on-screen volume overlay from the phone itself.
 
+### YouTube
+
+- Click the YouTube tab in the laptop browser first. Shortcuts only work while that window is focused.
+- **Play / Pause** is the large center button (K). **−10s** / **+10s** are J and L. **−5s** / **+5s** are the left and right arrows.
+- Volume, mute, fullscreen, theater, captions, previous/next video, slower/faster, and restart use YouTube’s usual keys.
+- **Volume keys seek ±10s** is off until you turn it on. Then volume up sends L and volume down sends J, only on this tab.
+
 ### Keypad
 
 - Tap digits to type them on the PC. Digits use the top number row, so Num Lock does not change the result.
@@ -135,9 +143,9 @@ app/build/outputs/apk/release/app-release.apk
 
 - `app/src/main/java/app/hidtouchpad/hid` — HID descriptor, reports, reconnecting Bluetooth controller
 - `app/src/main/java/app/hidtouchpad/gesture` — gesture engine and pointer math
-- `app/src/main/java/app/hidtouchpad/input` — text diff, US HID keymap, media usages, and 2FA code cleanup
-- `app/src/main/java/app/hidtouchpad/ui` — pairing, tabs, touchpad, presentation, media, and keypad screens
-- `app/src/test` — JVM tests for gestures, text diff, keymap, media reports, code sanitizing, pointer math, and reconnect backoff
+- `app/src/main/java/app/hidtouchpad/input` — text diff, US HID keymap, YouTube shortcuts, media usages, and 2FA code cleanup
+- `app/src/main/java/app/hidtouchpad/ui` — pairing, tabs, touchpad, presentation, media, YouTube, and keypad screens
+- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, media reports, code sanitizing, pointer math, and reconnect backoff
 
 ## License
 
