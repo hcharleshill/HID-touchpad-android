@@ -72,7 +72,6 @@ fun YouTubeScreen(
     imeVisible: Boolean,
     onVolumeSeekChange: (Boolean) -> Unit,
 ) {
-    var moreOpen by remember { mutableStateOf(false) }
     var searchKeyboardOpen by remember { mutableStateOf(false) }
     var searchImeSeen by remember { mutableStateOf(false) }
 
@@ -102,6 +101,14 @@ fun YouTubeScreen(
                 fontSize = 13.sp,
             )
             Spacer(Modifier.height(12.dp))
+            SearchIconButton(Modifier.fillMaxWidth()) {
+                hid.resetTypedText()
+                hid.tapStroke(YouTubeShortcuts.search)
+                searchSession += 1
+                searchImeSeen = false
+                searchKeyboardOpen = true
+            }
+            Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -167,12 +174,11 @@ fun YouTubeScreen(
                     contentDescription = "Theater mode",
                     modifier = Modifier.weight(1f),
                 ) { hid.tapStroke(YouTubeShortcuts.theaterMode) }
-                YtIconButton(
-                    icon = Icons.Filled.ClosedCaption,
-                    contentDescription = "Captions",
-                    label = "CC",
+                YtTextButton(
+                    label = "Miniplayer",
+                    contentDescription = "Miniplayer",
                     modifier = Modifier.weight(1f),
-                ) { hid.tapStroke(YouTubeShortcuts.captions) }
+                ) { hid.tapStroke(YouTubeShortcuts.miniplayer) }
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -212,85 +218,62 @@ fun YouTubeScreen(
             Spacer(Modifier.height(6.dp))
             JumpRuler(hid)
             Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Panel)
-                    .clickable { moreOpen = !moreOpen }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("More", color = SoftWhite, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text(if (moreOpen) "Hide" else "Show", color = Muted, fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                YtTextButton("Start", "Start of video", Modifier.weight(1f)) {
+                    hid.tapStroke(YouTubeShortcuts.start)
+                }
+                YtTextButton("End", "End of video", Modifier.weight(1f)) {
+                    hid.tapStroke(YouTubeShortcuts.end)
+                }
             }
-            if (moreOpen) {
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    YtTextButton("Start", "Start of video", Modifier.weight(1f)) {
-                        hid.tapStroke(YouTubeShortcuts.start)
-                    }
-                    YtTextButton("End", "End of video", Modifier.weight(1f)) {
-                        hid.tapStroke(YouTubeShortcuts.end)
-                    }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                YtTextButton("Frame −", "Previous frame", Modifier.weight(1f)) {
+                    hid.tapStroke(YouTubeShortcuts.frameBack)
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    YtTextButton("Frame −", "Previous frame", Modifier.weight(1f)) {
-                        hid.tapStroke(YouTubeShortcuts.frameBack)
-                    }
-                    YtIconButton(
-                        icon = Icons.Filled.PlayArrow,
-                        contentDescription = "Play or pause",
-                        emphasized = true,
-                        modifier = Modifier.weight(1f),
-                    ) { hid.tapStroke(YouTubeShortcuts.playPause) }
-                    YtTextButton("Frame +", "Next frame", Modifier.weight(1f)) {
-                        hid.tapStroke(YouTubeShortcuts.frameForward)
-                    }
+                YtIconButton(
+                    icon = Icons.Filled.PlayArrow,
+                    contentDescription = "Play or pause",
+                    emphasized = true,
+                    modifier = Modifier.weight(1f),
+                ) { hid.tapStroke(YouTubeShortcuts.playPause) }
+                YtTextButton("Frame +", "Next frame", Modifier.weight(1f)) {
+                    hid.tapStroke(YouTubeShortcuts.frameForward)
                 }
-                Text("Frame step works while the video is paused.", color = Muted, fontSize = 12.sp)
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    YtTextButton("Prev chapter", "Previous chapter", Modifier.weight(1f)) {
-                        hid.tapStroke(YouTubeShortcuts.previousChapter)
-                    }
-                    YtTextButton("Next chapter", "Next chapter", Modifier.weight(1f)) {
-                        hid.tapStroke(YouTubeShortcuts.nextChapter)
-                    }
+            }
+            Text("Frame step works while the video is paused.", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                YtTextButton("Prev chapter", "Previous chapter", Modifier.weight(1f)) {
+                    hid.tapStroke(YouTubeShortcuts.previousChapter)
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    YtTextButton("Miniplayer", "Miniplayer", Modifier.weight(1f)) {
-                        hid.tapStroke(YouTubeShortcuts.miniplayer)
-                    }
-                    SearchIconButton(Modifier.weight(1f)) {
-                        hid.resetTypedText()
-                        hid.tapStroke(YouTubeShortcuts.search)
-                        searchSession += 1
-                        searchImeSeen = false
-                        searchKeyboardOpen = true
-                    }
-                    YtIconButton(
-                        icon = Icons.Filled.FullscreenExit,
-                        contentDescription = "Exit fullscreen",
-                        modifier = Modifier.weight(1f),
-                    ) { hid.tapStroke(YouTubeShortcuts.exitFullscreen) }
+                YtTextButton("Next chapter", "Next chapter", Modifier.weight(1f)) {
+                    hid.tapStroke(YouTubeShortcuts.nextChapter)
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    YtTextButton("Caption −", "Smaller captions", Modifier.weight(1f)) {
-                        hid.tapStroke(YouTubeShortcuts.captionSmaller)
-                    }
-                    YtTextButton("Caption +", "Larger captions", Modifier.weight(1f)) {
-                        hid.tapStroke(YouTubeShortcuts.captionBigger)
-                    }
+            }
+            Spacer(Modifier.height(8.dp))
+            YtIconButton(
+                icon = Icons.Filled.FullscreenExit,
+                contentDescription = "Exit fullscreen",
+                modifier = Modifier.fillMaxWidth(),
+            ) { hid.tapStroke(YouTubeShortcuts.exitFullscreen) }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                YtTextButton("Caption −", "Smaller captions", Modifier.weight(1f)) {
+                    hid.tapStroke(YouTubeShortcuts.captionSmaller)
                 }
-                Spacer(Modifier.height(8.dp))
-                YtTextButton("Show shortcuts", "Show shortcuts", Modifier.fillMaxWidth()) {
-                    hid.tapStroke(YouTubeShortcuts.showShortcuts)
+                YtIconButton(
+                    icon = Icons.Filled.ClosedCaption,
+                    contentDescription = "Captions",
+                    modifier = Modifier.weight(1f),
+                ) { hid.tapStroke(YouTubeShortcuts.captions) }
+                YtTextButton("Caption +", "Larger captions", Modifier.weight(1f)) {
+                    hid.tapStroke(YouTubeShortcuts.captionBigger)
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            YtTextButton("Show shortcuts", "Show shortcuts", Modifier.fillMaxWidth()) {
+                hid.tapStroke(YouTubeShortcuts.showShortcuts)
             }
             Spacer(Modifier.height(10.dp))
             Row(
