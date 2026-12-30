@@ -1,16 +1,17 @@
 # HID Touchpad for Android
 
-Turn an Android phone into a Bluetooth mouse and keyboard for a Windows laptop. The phone advertises itself as a standard Bluetooth HID combo device, so Windows uses its built-in drivers. No companion software is installed on the laptop.
+Turn an Android phone into a Bluetooth mouse, keyboard, presentation clicker, and media remote for a Windows laptop. The phone advertises itself as a standard Bluetooth HID combo device, so Windows uses its built-in drivers. No companion software is installed on the laptop.
 
 This project is meant to replace a typical third-party “phone as touchpad” app: same large dark touch surface and bottom click buttons, without ads, upgrade prompts, or analytics.
 
 ## Features
 
-- Combined HID mouse + keyboard using Android `BluetoothHidDevice` (Android 9 / API 28 and newer)
+- Combined HID mouse + keyboard + media keys using Android `BluetoothHidDevice` (Android 9 / API 28 and newer)
 - Auto-reconnect to the last laptop when the app opens or returns to the foreground, with exponential backoff if the link drops
-- Status dot: green connected, amber connecting, red disconnected; tap the dot to retry
+- Status dot on every tab: green connected, amber connecting, red disconnected; tap the dot to retry
 - First-run pairing screen: pick a bonded computer or make the phone discoverable
-- Gestures:
+- Bottom tabs: **Touchpad**, **Present**, **Media**, **Keypad**
+- Touchpad gestures:
   - 1-finger move: cursor, with pointer acceleration
   - 1-finger tap: left click
   - 2-finger tap: right click
@@ -23,6 +24,10 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 - Soft keyboard sends HID key reports, including Backspace and Enter
 - IME / autocorrect handled with a code-point diff (Backspaces + replacement text)
 - Extra keys: Esc, Tab, arrows, sticky Ctrl / Alt / Win
+- Presentation clicker: Next / Previous (Page Down / Page Up), Start slideshow (F5), Start from current slide (Shift+F5), Black screen (B), End (Esc). While this tab is open, phone volume up / down also go to next / previous
+- Media remote: Play/Pause, Next, Previous, Stop, Volume up, Volume down, Mute (HID Consumer Control)
+- Number pad: 0–9, `.`, Enter, Backspace, Tab using top-row digit keys so Num Lock does not matter
+- Paste a 2FA code from the phone clipboard, optionally strip spaces and dashes, then Send it to the PC. Clipboard contents are not logged or saved
 - Adjustable pointer sensitivity and natural scrolling
 - Dark theme, screen stays on while the app is open
 - No ads, no network permission, no analytics
@@ -35,7 +40,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.0.0.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.1.0.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -55,19 +60,44 @@ The published APK is signed with the Android debug key so it can be sideloaded. 
 
 If Windows paired the phone earlier as headphones or a generic device, remove that pairing and pair again after the app is open so Windows reads the HID descriptor.
 
+**Upgrading from 1.0.0:** version 1.1.0 adds a Consumer Control report for media keys. Windows caches the HID descriptor when the phone is paired. If the mouse and keyboard still work but Media buttons do nothing, remove the phone from Windows Bluetooth devices and pair again.
+
 After the first successful connection the app remembers the laptop and reconnects automatically the next time you open it.
 
-## Using the touchpad
+## Using the app
+
+The status dot and laptop name stay visible on every tab. Tap the dot to retry if the laptop slept or the link dropped.
+
+### Touchpad
 
 - Drag one finger to move the cursor.
 - Tap with one finger to left-click; tap twice quickly to double-click.
 - Tap with two fingers to right-click; tap with three fingers to middle-click.
 - Long-press to lock drag, move to drag, then tap to release.
 - Two-finger swipe scrolls; sideways swipe pans.
-- **Left Click** / **Right Click** sit on the bottom bar.
+- **Left Click** / **Right Click** sit above the tab bar.
 - The keyboard button between them opens the phone keyboard. Typed text is sent to the laptop. Use the extra row for Esc, Tab, arrows, and modifiers.
-- Tap the status dot if the laptop slept or the link dropped.
-- **Exit** closes the app. **Settings** changes sensitivity, scrolling, gesture help, or the selected laptop.
+
+### Present
+
+- **Next** / **Previous** change slides.
+- **Start slideshow** sends F5. **Start from current slide** sends Shift+F5.
+- **Black screen** sends B. **End slideshow** sends Esc.
+- Volume up = next slide, volume down = previous slide, only while this tab is open.
+
+### Media
+
+- Play/Pause, next/previous track, Stop, volume, and Mute.
+- These use HID media keys, not the laptop’s on-screen volume overlay from the phone itself.
+
+### Keypad
+
+- Tap digits to type them on the PC. Digits use the top number row, so Num Lock does not change the result.
+- Copy a 2FA code on the phone, keep HID Touchpad in the foreground, tap **Paste**, then **Send**.
+- **Strip spaces and dashes** is on by default. **Press Enter after sending** is on by default.
+- Clipboard text is used only to fill the on-screen field. It is not written to storage.
+
+**Exit** closes the app. **Settings** changes sensitivity, scrolling, gesture help, or the selected laptop.
 
 Keep the laptop awake and in range. Windows may disconnect HID devices when the PC sleeps; reopen the app or tap the status dot after the laptop wakes.
 
@@ -80,7 +110,7 @@ Keep the laptop awake and in range. Windows may disconnect HID devices when the 
 | `BLUETOOTH_ADVERTISE` (Android 12+) | Make the phone discoverable so Windows can pair |
 | `BLUETOOTH` / `BLUETOOTH_ADMIN` (Android 11 and below) | Same Bluetooth HID and pairing functions on older releases |
 
-The app does **not** request Internet, location, storage, microphone, or notification access.
+The app does **not** request Internet, location, storage, microphone, or notification access. Clipboard read happens only while the app is on screen, which is allowed on Android 10+.
 
 ## Build from source
 
@@ -105,9 +135,9 @@ app/build/outputs/apk/release/app-release.apk
 
 - `app/src/main/java/app/hidtouchpad/hid` — HID descriptor, reports, reconnecting Bluetooth controller
 - `app/src/main/java/app/hidtouchpad/gesture` — gesture engine and pointer math
-- `app/src/main/java/app/hidtouchpad/input` — text diff and US HID keymap
-- `app/src/main/java/app/hidtouchpad/ui` — pairing, touchpad, and keyboard screens
-- `app/src/test` — JVM tests for gestures, text diff, keymap, pointer math, and reconnect backoff
+- `app/src/main/java/app/hidtouchpad/input` — text diff, US HID keymap, media usages, and 2FA code cleanup
+- `app/src/main/java/app/hidtouchpad/ui` — pairing, tabs, touchpad, presentation, media, and keypad screens
+- `app/src/test` — JVM tests for gestures, text diff, keymap, media reports, code sanitizing, pointer math, and reconnect backoff
 
 ## License
 

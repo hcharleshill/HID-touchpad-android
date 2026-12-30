@@ -37,6 +37,18 @@ class AppPreferences(context: Context) {
             prefs.edit().putBoolean(KEY_SEEN_HELP, value).apply()
         }
 
+    var stripCodeSeparators: Boolean
+        get() = prefs.getBoolean(KEY_STRIP_CODE, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_STRIP_CODE, value).apply()
+        }
+
+    var pressEnterAfterSend: Boolean
+        get() = prefs.getBoolean(KEY_ENTER_AFTER_SEND, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_ENTER_AFTER_SEND, value).apply()
+        }
+
     companion object {
         const val DEFAULT_SENSITIVITY = 1.35f
         private const val PREFS = "hid_touchpad"
@@ -45,5 +57,7 @@ class AppPreferences(context: Context) {
         private const val KEY_SENSITIVITY = "sensitivity"
         private const val KEY_NATURAL_SCROLL = "natural_scroll"
         private const val KEY_SEEN_HELP = "seen_gesture_help"
+        private const val KEY_STRIP_CODE = "strip_code_separators"
+        private const val KEY_ENTER_AFTER_SEND = "press_enter_after_send"
     }
 }

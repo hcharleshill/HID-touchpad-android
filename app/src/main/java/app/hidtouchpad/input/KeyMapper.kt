@@ -26,6 +26,20 @@ object KeyMapper {
     const val KEY_LEFT = 0x50
     const val KEY_DOWN = 0x51
     const val KEY_UP = 0x52
+    const val KEY_F5 = 0x3E
+    const val KEY_PAGE_UP = 0x4B
+    const val KEY_PAGE_DOWN = 0x4E
+    const val KEY_B = KEY_A + ('b' - 'a')
+    const val KEY_1 = 0x1E
+    const val KEY_0 = 0x27
+    const val KEY_PERIOD = 0x37
+
+    /** Top-row digit keys, independent of Num Lock. */
+    fun topRowDigit(digit: Int): HidStroke {
+        require(digit in 0..9) { "digit must be 0-9" }
+        val usage = if (digit == 0) KEY_0 else KEY_1 + (digit - 1)
+        return HidStroke(MOD_NONE, usage)
+    }
 
     fun strokeFor(char: Char): HidStroke? = strokeForCodePoint(char.code)
 

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +25,9 @@ class MainActivity : ComponentActivity() {
         private set
     var bluetoothEnabled by mutableStateOf(false)
         private set
+
+    var captureVolumeKeys: Boolean = false
+    var onPresentationVolumeKey: ((volumeUp: Boolean) -> Unit)? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -61,6 +65,18 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val volumeKey = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+            event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+        if (captureVolumeKeys && volumeKey) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                onPresentationVolumeKey?.invoke(event.keyCode == KeyEvent.KEYCODE_VOLUME_UP)
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStart() {

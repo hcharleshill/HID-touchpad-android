@@ -177,6 +177,7 @@ class HidController(
             val payload = when (id.toInt()) {
                 HidDescriptors.REPORT_ID_KEYBOARD -> HidReports.keyboardRelease()
                 HidDescriptors.REPORT_ID_MOUSE -> HidReports.mouse(0, 0, 0)
+                HidDescriptors.REPORT_ID_CONSUMER -> HidReports.consumerRelease()
                 else -> {
                     proxy.reportError(device, BluetoothHidDevice.ERROR_RSP_INVALID_RPT_ID)
                     return
@@ -322,6 +323,26 @@ class HidController(
         }
     }
 
+    fun tapConsumer(usage: Int) {
+        sendHandler.post {
+            sendConsumerReport(usage)
+            sleepQuiet(12)
+            sendConsumerReport(0)
+        }
+    }
+
+    fun typeText(text: String, pressEnterAfter: Boolean) {
+        if (text.isEmpty() && !pressEnterAfter) return
+        sendHandler.post {
+            for (stroke in KeyMapper.strokesFor(text)) {
+                tapStrokeBlocking(stroke)
+            }
+            if (pressEnterAfter) {
+                tapKeyBlocking(KeyMapper.KEY_ENTER)
+            }
+        }
+    }
+
     fun toggleModifier(mask: Int): Int {
         stickyModifiers = stickyModifiers xor mask
         return stickyModifiers
@@ -389,6 +410,22 @@ class HidController(
                 device,
                 HidDescriptors.REPORT_ID_MOUSE,
                 HidReports.mouse(buttonMask, dx, dy, wheel, pan),
+            )
+        } catch (error: SecurityException) {
+            lastError = "Bluetooth permission required"
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun sendConsumerReport(usage: Int) {
+        val device = host ?: return
+        val proxy = hidDevice ?: return
+        if (status != Status.CONNECTED) return
+        try {
+            proxy.sendReport(
+                device,
+                HidDescriptors.REPORT_ID_CONSUMER,
+                HidReports.consumer(usage),
             )
         } catch (error: SecurityException) {
             lastError = "Bluetooth permission required"

@@ -1,16 +1,25 @@
 package app.hidtouchpad.hid
 
 /**
- * Combined USB HID report descriptor: keyboard (report 1) + mouse with
- * wheel and AC Pan (report 2). Windows binds both drivers when the
- * Bluetooth HID Device SDP subclass is combo (keyboard + pointer).
+ * Combined USB HID report descriptor:
+ * - keyboard (report 1)
+ * - mouse with wheel and AC Pan (report 2)
+ * - consumer control / media keys (report 3)
+ *
+ * Windows binds keyboard and pointer drivers when the Bluetooth HID Device
+ * SDP subclass is combo. The consumer collection adds media keys without
+ * changing the mouse or keyboard report layouts.
+ *
+ * Hosts cache the descriptor at pairing time. After upgrading from 1.0.0,
+ * re-pair if media buttons do nothing.
  */
 object HidDescriptors {
     const val REPORT_ID_KEYBOARD: Int = 1
     const val REPORT_ID_MOUSE: Int = 2
+    const val REPORT_ID_CONSUMER: Int = 3
 
     const val SDP_NAME = "HID Touchpad"
-    const val SDP_DESCRIPTION = "Phone touchpad and keyboard"
+    const val SDP_DESCRIPTION = "Phone touchpad, keyboard, and media remote"
     const val SDP_PROVIDER = "HID Touchpad"
 
     val DESCRIPTOR: ByteArray = byteArrayOf(
@@ -90,5 +99,19 @@ object HidDescriptors {
         0x81.toByte(), 0x06,
         0xC0.toByte(), // End Physical
         0xC0.toByte(), // End Application
+
+        // Consumer Control (media keys)
+        0x05, 0x0C, // Usage Page (Consumer)
+        0x09, 0x01, // Usage (Consumer Control)
+        0xA1.toByte(), 0x01, // Collection (Application)
+        0x85.toByte(), REPORT_ID_CONSUMER.toByte(), // Report ID
+        0x15, 0x00, // Logical Minimum (0)
+        0x26, 0xFF.toByte(), 0x03, // Logical Maximum (0x03FF)
+        0x19, 0x00, // Usage Minimum (0)
+        0x2A, 0xFF.toByte(), 0x03, // Usage Maximum (0x03FF)
+        0x75, 0x10, // Report Size (16)
+        0x95.toByte(), 0x01, // Report Count (1)
+        0x81.toByte(), 0x00, // Input (Data, Array)
+        0xC0.toByte(), // End Collection
     )
 }

@@ -1,0 +1,176 @@
+package app.hidtouchpad.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Dialpad
+import androidx.compose.material.icons.outlined.Mouse
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.hidtouchpad.hid.HidController
+
+enum class AppTab(
+    val label: String,
+    val icon: ImageVector,
+) {
+    TOUCHPAD("Touchpad", Icons.Outlined.Mouse),
+    PRESENTATION("Present", Icons.Outlined.Slideshow),
+    MEDIA("Media", Icons.Outlined.MusicNote),
+    NUMPAD("Keypad", Icons.Outlined.Dialpad),
+}
+
+@Composable
+fun ConnectionTopBar(
+    status: HidController.Status,
+    hostName: String,
+    error: String?,
+    onRetry: () -> Unit,
+    onSettings: () -> Unit,
+    onExit: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StatusDot(status = status, onClick = onRetry)
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(hostName, color = SoftWhite, fontSize = 14.sp, maxLines = 1)
+            Text(
+                text = when (status) {
+                    HidController.Status.CONNECTED -> "Connected"
+                    HidController.Status.CONNECTING -> "Connecting…"
+                    HidController.Status.DISCONNECTED -> error ?: "Disconnected · tap dot to retry"
+                },
+                color = Muted,
+                fontSize = 12.sp,
+                maxLines = 1,
+            )
+        }
+        Icon(
+            imageVector = Icons.Outlined.Settings,
+            contentDescription = "Settings",
+            tint = SoftWhite,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onSettings)
+                .padding(6.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            "Exit",
+            color = SoftWhite,
+            fontSize = 14.sp,
+            modifier = Modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(Panel)
+                .clickable(onClick = onExit)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
+fun StatusDot(status: HidController.Status, onClick: () -> Unit) {
+    val color = when (status) {
+        HidController.Status.CONNECTED -> ConnectedGreen
+        HidController.Status.CONNECTING -> ConnectingAmber
+        HidController.Status.DISCONNECTED -> DisconnectedRed
+    }
+    Box(
+        modifier = Modifier
+            .size(18.dp)
+            .clip(CircleShape)
+            .background(color)
+            .clickable(onClick = onClick),
+    )
+}
+
+@Composable
+fun AppTabBar(
+    selected: AppTab,
+    onSelect: (AppTab) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Panel)
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        AppTab.entries.forEach { tab ->
+            val active = tab == selected
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (active) SoftWhite else Panel)
+                    .clickable { onSelect(tab) }
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = tab.icon,
+                    contentDescription = tab.label,
+                    tint = if (active) NightBlack else SoftWhite,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    tab.label,
+                    color = if (active) NightBlack else SoftWhite,
+                    fontSize = 11.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LargeActionButton(
+    label: String,
+    subtitle: String? = null,
+    background: androidx.compose.ui.graphics.Color = Chip,
+    foreground: androidx.compose.ui.graphics.Color = SoftWhite,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(label, color = foreground, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        if (subtitle != null) {
+            Text(subtitle, color = foreground.copy(alpha = 0.75f), fontSize = 12.sp)
+        }
+    }
+}

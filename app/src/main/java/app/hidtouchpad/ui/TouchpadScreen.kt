@@ -21,21 +21,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Keyboard
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.widget.doAfterTextChanged
-import app.hidtouchpad.MainActivity
 import app.hidtouchpad.data.AppPreferences
 import app.hidtouchpad.gesture.GestureEngine
 import app.hidtouchpad.hid.HidController
@@ -60,37 +55,18 @@ import app.hidtouchpad.input.KeyMapper
 
 @Composable
 fun TouchpadScreen(
-    activity: MainActivity,
     hid: HidController,
     preferences: AppPreferences,
-    showSettings: Boolean,
-    onShowSettings: (Boolean) -> Unit,
-    onChangeHost: () -> Unit,
-    onExit: () -> Unit,
+    showHelp: Boolean,
+    onShowHelpChange: (Boolean) -> Unit,
 ) {
     var keyboardOpen by remember { mutableStateOf(false) }
-    var showHelp by remember { mutableStateOf(!preferences.seenGestureHelp) }
-    var sensitivity by remember { mutableFloatStateOf(preferences.sensitivity) }
-    var naturalScroll by remember { mutableStateOf(preferences.naturalScroll) }
+    val sensitivity = preferences.sensitivity
+    val naturalScroll = preferences.naturalScroll
     var modifiers by remember { mutableIntStateOf(hid.currentModifiers()) }
     var dragLocked by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(NightBlack)
-            .systemBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        TopBar(
-            status = hid.status,
-            hostName = hid.hostName ?: hid.savedHostLabel(),
-            error = hid.lastError,
-            onRetry = { hid.retryNow() },
-            onSettings = { onShowSettings(true) },
-            onExit = onExit,
-        )
-        Spacer(Modifier.height(10.dp))
+    Column(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -107,7 +83,7 @@ fun TouchpadScreen(
             if (showHelp) {
                 GestureHelpOverlay(
                     onDismiss = {
-                        showHelp = false
+                        onShowHelpChange(false)
                         preferences.seenGestureHelp = true
                     },
                 )
@@ -143,98 +119,6 @@ fun TouchpadScreen(
             onKeyboard = { keyboardOpen = !keyboardOpen },
         )
     }
-
-    if (showSettings) {
-        SettingsSheet(
-            sensitivity = sensitivity,
-            naturalScroll = naturalScroll,
-            onSensitivity = {
-                sensitivity = it
-                preferences.sensitivity = it
-            },
-            onNaturalScroll = {
-                naturalScroll = it
-                preferences.naturalScroll = it
-            },
-            onShowHelp = {
-                showHelp = true
-                onShowSettings(false)
-            },
-            onChangeHost = {
-                onShowSettings(false)
-                onChangeHost()
-            },
-            onClose = { onShowSettings(false) },
-        )
-    }
-}
-
-@Composable
-private fun TopBar(
-    status: HidController.Status,
-    hostName: String,
-    error: String?,
-    onRetry: () -> Unit,
-    onSettings: () -> Unit,
-    onExit: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StatusDot(status = status, onClick = onRetry)
-        Spacer(Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(hostName, color = SoftWhite, fontSize = 14.sp, maxLines = 1)
-            Text(
-                text = when (status) {
-                    HidController.Status.CONNECTED -> "Connected"
-                    HidController.Status.CONNECTING -> "Connecting…"
-                    HidController.Status.DISCONNECTED -> error ?: "Disconnected · tap dot to retry"
-                },
-                color = Muted,
-                fontSize = 12.sp,
-                maxLines = 1,
-            )
-        }
-        Icon(
-            imageVector = Icons.Outlined.Settings,
-            contentDescription = "Settings",
-            tint = SoftWhite,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onSettings)
-                .padding(6.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            "Exit",
-            color = SoftWhite,
-            fontSize = 14.sp,
-            modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(Panel)
-                .clickable(onClick = onExit)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-        )
-    }
-}
-
-@Composable
-private fun StatusDot(status: HidController.Status, onClick: () -> Unit) {
-    val color = when (status) {
-        HidController.Status.CONNECTED -> ConnectedGreen
-        HidController.Status.CONNECTING -> ConnectingAmber
-        HidController.Status.DISCONNECTED -> DisconnectedRed
-    }
-    Box(
-        modifier = Modifier
-            .size(18.dp)
-            .clip(CircleShape)
-            .background(color)
-            .clickable(onClick = onClick),
-    )
 }
 
 @Composable
@@ -593,7 +477,7 @@ private fun ExtraKey(label: String, selected: Boolean = false, onClick: () -> Un
 }
 
 @Composable
-private fun SettingsSheet(
+fun SettingsSheet(
     sensitivity: Float,
     naturalScroll: Boolean,
     onSensitivity: (Float) -> Unit,

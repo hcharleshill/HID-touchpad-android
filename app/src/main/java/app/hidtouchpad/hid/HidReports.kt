@@ -35,4 +35,13 @@ object HidReports {
             pan.coerceIn(-127, 127).toByte(),
         )
     }
+
+    fun consumer(usage: Int): ByteArray {
+        return byteArrayOf(
+            (usage and 0xFF).toByte(),
+            ((usage shr 8) and 0xFF).toByte(),
+        )
+    }
+
+    fun consumerRelease(): ByteArray = consumer(0)
 }
