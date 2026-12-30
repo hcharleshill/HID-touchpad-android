@@ -14,8 +14,8 @@ class GestureEngine(
     private val config: Config = Config(),
 ) {
     data class Config(
-        val tapSlopPx: Float = 28f,
-        val multiTapSlopPx: Float = 36f,
+        val tapSlopPx: Float = 40f,
+        val multiTapSlopPx: Float = 48f,
         val longPressMs: Long = 450L,
         val tapMaxMs: Long = 500L,
     )
@@ -62,7 +62,10 @@ class GestureEngine(
     fun onTouch(event: TouchEvent): List<Output> = when (event.action) {
         Action.DOWN, Action.POINTER_DOWN -> onDown(event)
         Action.MOVE -> onMove(event)
-        Action.POINTER_UP, Action.UP -> onUp(event)
+        // Android ACTION_UP still reports the lifted finger. Treat UP as a
+        // complete release so a one-finger tap can emit LeftClick immediately.
+        Action.UP -> onUp(event.copy(pointers = emptyList()))
+        Action.POINTER_UP -> onUp(event)
         Action.CANCEL -> onCancel()
     }
 
@@ -172,6 +175,7 @@ class GestureEngine(
         if (duration > config.tapMaxMs) {
             return outputs
         }
+        // A completed tap is a click now. Double-tap is two taps, with no wait.
 
         if (isDragLocked) {
             isDragLocked = false

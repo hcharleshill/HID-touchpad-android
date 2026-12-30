@@ -5,22 +5,28 @@ import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.KeyboardHide
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -28,13 +34,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -42,8 +51,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.hidtouchpad.data.AppPreferences
 import app.hidtouchpad.gesture.GestureEngine
+import app.hidtouchpad.gesture.WheelStripMath
 import app.hidtouchpad.hid.HidController
 import app.hidtouchpad.hid.HidReports
+import kotlin.math.abs
 
 @Composable
 fun TouchpadScreen(
@@ -51,8 +62,9 @@ fun TouchpadScreen(
     preferences: AppPreferences,
     showHelp: Boolean,
     onShowHelpChange: (Boolean) -> Unit,
+    keyboardOpen: Boolean,
+    onKeyboardOpenChange: (Boolean) -> Unit,
 ) {
-    var keyboardOpen by remember { mutableStateOf(false) }
     val sensitivity = preferences.sensitivity
     val naturalScroll = preferences.naturalScroll
     var modifiers by remember { mutableIntStateOf(hid.currentModifiers()) }
@@ -100,28 +112,37 @@ fun TouchpadScreen(
                 hid = hid,
                 modifiers = modifiers,
                 onModifiersChanged = { modifiers = it },
-                onClose = { keyboardOpen = false },
+                onClose = { onKeyboardOpenChange(false) },
             )
         }
         Spacer(Modifier.height(10.dp))
         BottomBar(
-            keyboardOpen = keyboardOpen,
+            naturalScroll = naturalScroll,
             onLeftClick = { hid.click(HidReports.BUTTON_LEFT) },
             onRightClick = { hid.click(HidReports.BUTTON_RIGHT) },
-            onKeyboard = { keyboardOpen = !keyboardOpen },
+            onMiddleClick = { hid.click(HidReports.BUTTON_MIDDLE) },
+            onScroll = { dy -> hid.scrollBy(0f, dy, naturalScroll) },
+        )
+        Spacer(Modifier.height(8.dp))
+        KeyboardToggleBar(
+            keyboardOpen = keyboardOpen,
+            onToggle = { onKeyboardOpenChange(!keyboardOpen) },
         )
     }
 }
 
 @Composable
 private fun BottomBar(
-    keyboardOpen: Boolean,
+    naturalScroll: Boolean,
     onLeftClick: () -> Unit,
     onRightClick: () -> Unit,
-    onKeyboard: () -> Unit,
+    onMiddleClick: () -> Unit,
+    onScroll: (Float) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(104.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -132,20 +153,11 @@ private fun BottomBar(
             modifier = Modifier.weight(1f),
             onClick = onLeftClick,
         )
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (keyboardOpen) SoftWhite else Chip)
-                .clickable(onClick = onKeyboard),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Keyboard,
-                contentDescription = "Keyboard",
-                tint = if (keyboardOpen) NightBlack else SoftWhite,
-            )
-        }
+        ScrollStrip(
+            naturalScroll = naturalScroll,
+            onScroll = onScroll,
+            onMiddleClick = onMiddleClick,
+        )
         ClickButton(
             label = "Right Click",
             background = Chip,
@@ -166,13 +178,106 @@ private fun ClickButton(
 ) {
     Box(
         modifier = modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(26.dp))
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(28.dp))
             .background(background)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = foreground, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+    }
+}
+
+@Composable
+private fun ScrollStrip(
+    naturalScroll: Boolean,
+    onScroll: (Float) -> Unit,
+    onMiddleClick: () -> Unit,
+) {
+    var lastY by remember { mutableStateOf(0f) }
+    var lastTime by remember { mutableLongStateOf(0L) }
+    Box(
+        modifier = Modifier
+            .width(40.dp)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Chip)
+            .pointerInput(naturalScroll) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    lastY = down.position.y
+                    lastTime = down.uptimeMillis
+                    var dragged = false
+                    var travel = 0f
+                    val slop = viewConfiguration.touchSlop
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull() ?: break
+                        if (change.pressed) {
+                            val dy = change.position.y - lastY
+                            val dt = (change.uptimeMillis - lastTime).coerceAtLeast(1L)
+                            lastY = change.position.y
+                            lastTime = change.uptimeMillis
+                            travel += abs(dy)
+                            if (travel > slop) dragged = true
+                            if (dragged && dy != 0f) {
+                                onScroll(WheelStripMath.accelerate(dy, dt))
+                            }
+                            change.consume()
+                        } else {
+                            if (!dragged) onMiddleClick()
+                            break
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(vertical = 14.dp, horizontal = 10.dp)) {
+            val ridges = 7
+            val gap = size.height / (ridges + 1)
+            for (i in 1..ridges) {
+                val y = gap * i
+                drawLine(
+                    color = SoftWhite.copy(alpha = 0.55f),
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 3f,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun KeyboardToggleBar(
+    keyboardOpen: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (keyboardOpen) SoftWhite else Panel)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = if (keyboardOpen) Icons.Outlined.KeyboardHide else Icons.Outlined.Keyboard,
+            contentDescription = if (keyboardOpen) "Hide keyboard" else "Keyboard",
+            tint = if (keyboardOpen) NightBlack else SoftWhite,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            if (keyboardOpen) "Hide keyboard" else "Keyboard",
+            color = if (keyboardOpen) NightBlack else SoftWhite,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -278,6 +383,9 @@ private fun mapTouch(event: MotionEvent): GestureEngine.TouchEvent? {
         MotionEvent.ACTION_UP -> GestureEngine.Action.UP
         MotionEvent.ACTION_CANCEL -> GestureEngine.Action.CANCEL
         else -> return null
+    }
+    if (action == GestureEngine.Action.UP || action == GestureEngine.Action.CANCEL) {
+        return GestureEngine.TouchEvent(action, emptyList(), event.eventTime)
     }
     val pointers = ArrayList<GestureEngine.Pointer>(event.pointerCount)
     for (i in 0 until event.pointerCount) {

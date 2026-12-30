@@ -32,6 +32,32 @@ class GestureEngineTest {
     }
 
     @Test
+    fun oneFingerTapStillClicksWhenUpReportsTheLiftedFinger() {
+        val gesture = engine()
+        gesture.onTouch(event(GestureEngine.Action.DOWN, 0, pointer(0, 10f, 10f)))
+        val outputs = gesture.onTouch(event(GestureEngine.Action.UP, 90, pointer(0, 11f, 10f)))
+        assertEquals(listOf(GestureEngine.Output.LeftClick), outputs)
+    }
+
+    @Test
+    fun smallJitterWithinTapSlopStillLeftClicks() {
+        val gesture = engine()
+        gesture.onTouch(event(GestureEngine.Action.DOWN, 0, pointer(0, 10f, 10f)))
+        val move = gesture.onTouch(event(GestureEngine.Action.MOVE, 30, pointer(0, 18f, 14f)))
+        val outputs = gesture.onTouch(event(GestureEngine.Action.UP, 80, pointer(0, 18f, 14f)))
+        assertTrue(move.none { it is GestureEngine.Output.Move })
+        assertEquals(listOf(GestureEngine.Output.LeftClick), outputs)
+    }
+
+    @Test
+    fun quickTapClicksImmediatelyWithoutWaitingForDoubleTap() {
+        val gesture = engine()
+        gesture.onTouch(event(GestureEngine.Action.DOWN, 0, pointer(0, 10f, 10f)))
+        val first = gesture.onTouch(event(GestureEngine.Action.UP, 70, pointer(0, 10f, 10f)))
+        assertEquals(listOf(GestureEngine.Output.LeftClick), first)
+    }
+
+    @Test
     fun oneFingerMoveDoesNotClick() {
         val gesture = engine()
         gesture.onTouch(event(GestureEngine.Action.DOWN, 0, pointer(0, 10f, 10f)))

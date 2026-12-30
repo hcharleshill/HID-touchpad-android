@@ -470,7 +470,7 @@ class HidController(
     fun click(button: Int) {
         sendHandler.post {
             sendMouseReport(button, 0, 0, 0, 0)
-            sleepQuiet(12)
+            sleepQuiet(CLICK_HOLD_MS)
             sendMouseReport(buttons, 0, 0, 0, 0)
         }
     }
@@ -1161,6 +1161,7 @@ class HidController(
         private const val TAG = "HidController"
         private const val PIXELS_PER_WHEEL_TICK = 28f
         private const val PIXELS_PER_PAN_TICK = 32f
+        private const val CLICK_HOLD_MS = 24L
         private const val TRANSITION_LOG_LIMIT = 20
     }
 }

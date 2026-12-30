@@ -11,6 +11,7 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         permissionGranted = hasBluetoothPermissions()
         bluetoothEnabled = app.hid.isBluetoothEnabled()
@@ -140,9 +142,9 @@ class MainActivity : ComponentActivity() {
 
     fun appVersionLabel(): String {
         return try {
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.3.2"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.3.3"
         } catch (_: Exception) {
-            "1.3.2"
+            "1.3.3"
         }
     }
 

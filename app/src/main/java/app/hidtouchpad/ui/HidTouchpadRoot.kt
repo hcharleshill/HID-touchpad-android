@@ -3,10 +3,14 @@ package app.hidtouchpad.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -19,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.hidtouchpad.MainActivity
 import app.hidtouchpad.data.AppPreferences
@@ -49,6 +54,9 @@ fun HidTouchpadRoot(
     val statusHold = remember { StatusHold() }
     var displayedStatus by remember { mutableStateOf(hid.status) }
     var displayedError by remember { mutableStateOf(hid.lastError) }
+    var keyboardOpen by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
 
     fun retryConnection() {
         if (!activity.permissionGranted) {
@@ -119,7 +127,7 @@ fun HidTouchpadRoot(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(NightBlack)
-                    .systemBarsPadding()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 ConnectionTopBar(
@@ -138,6 +146,8 @@ fun HidTouchpadRoot(
                             preferences = preferences,
                             showHelp = showHelp,
                             onShowHelpChange = { showHelp = it },
+                            keyboardOpen = keyboardOpen,
+                            onKeyboardOpenChange = { keyboardOpen = it },
                         )
                         AppTab.PRESENTATION -> PresentationScreen(hid)
                         AppTab.MEDIA -> MediaScreen(hid)
@@ -152,8 +162,16 @@ fun HidTouchpadRoot(
                         AppTab.NUMPAD -> NumberPadScreen(hid, preferences)
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                AppTabBar(selected = tab, onSelect = { tab = it })
+                if (!imeVisible && !keyboardOpen) {
+                    Spacer(Modifier.height(10.dp))
+                    AppTabBar(
+                        selected = tab,
+                        onSelect = {
+                            keyboardOpen = false
+                            tab = it
+                        },
+                    )
+                }
             }
 
             if (showSettings) {
