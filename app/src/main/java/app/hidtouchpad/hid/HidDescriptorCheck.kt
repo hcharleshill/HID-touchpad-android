@@ -101,6 +101,47 @@ object HidDescriptorCheck {
      * Same well-formedness walk Android's Bluetooth stack uses before it
      * accepts a HID Device report descriptor.
      */
+    /**
+     * Keyboard modifiers are usages 0xE0..0xE7. Left GUI (Windows key) is 0xE3,
+     * which is bit 3 of the modifier byte (0x08).
+     */
+    fun keyboardSupportsLeftGui(descriptor: ByteArray = HidDescriptors.DESCRIPTOR): Boolean {
+        var index = 0
+        var usagePage = 0
+        var modifierMin = -1
+        var modifierMax = -1
+        var sawKeyboard = false
+        while (index < descriptor.size) {
+            val prefix = descriptor[index].toInt() and 0xFF
+            if (prefix == 0xFE) break
+            val sizeCode = prefix and 0x03
+            val size = when (sizeCode) {
+                0 -> 0
+                1 -> 1
+                2 -> 2
+                else -> 4
+            }
+            val type = (prefix shr 2) and 0x03
+            val tag = (prefix shr 4) and 0x0F
+            if (index + 1 + size > descriptor.size) return false
+            var data = 0
+            for (offset in 0 until size) {
+                data = data or ((descriptor[index + 1 + offset].toInt() and 0xFF) shl (8 * offset))
+            }
+            index += 1 + size
+            when (type) {
+                0 -> if (tag == 0x0C && sawKeyboard) break
+                1 -> if (tag == 0x00) usagePage = data
+                2 -> when (tag) {
+                    0x00 -> if (usagePage == 0x01 && data == 0x06) sawKeyboard = true
+                    0x01 -> if (usagePage == 0x07 && modifierMin < 0) modifierMin = data
+                    0x02 -> if (usagePage == 0x07 && modifierMax < 0) modifierMax = data
+                }
+            }
+        }
+        return sawKeyboard && modifierMin == 0xE0 && modifierMax == 0xE7 && 0xE3 in modifierMin..modifierMax
+    }
+
     fun aospWellFormed(descriptor: ByteArray = HidDescriptors.DESCRIPTOR): Boolean {
         var index = 0
         while (index < descriptor.size) {

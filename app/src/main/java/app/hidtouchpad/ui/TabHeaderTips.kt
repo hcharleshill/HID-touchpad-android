@@ -5,6 +5,7 @@ enum class TabHeaderId(val key: String) {
     MEDIA("media"),
     YOUTUBE("youtube"),
     KEYPAD("keypad"),
+    SHORTCUTS("shortcuts"),
     ;
 
     companion object {

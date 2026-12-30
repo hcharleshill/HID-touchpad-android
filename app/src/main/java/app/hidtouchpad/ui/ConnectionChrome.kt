@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dialpad
+import androidx.compose.material.icons.outlined.KeyboardCommandKey
 import androidx.compose.material.icons.outlined.Mouse
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Settings
@@ -46,6 +47,7 @@ enum class AppTab(
     PRESENTATION("Present", Icons.Outlined.Slideshow),
     MEDIA("Media", Icons.Outlined.MusicNote),
     YOUTUBE("YouTube", Icons.Outlined.SmartDisplay),
+    SHORTCUTS("Shortcuts", Icons.Outlined.KeyboardCommandKey),
     NUMPAD("Keypad", Icons.Outlined.Dialpad),
 }
 
@@ -139,8 +141,8 @@ fun AppTabBar(
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(Panel)
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         AppTab.entries.forEach { tab ->
             val active = tab == selected
@@ -150,19 +152,19 @@ fun AppTabBar(
                     .clip(RoundedCornerShape(14.dp))
                     .background(if (active) SoftWhite else Panel)
                     .clickable { onSelect(tab) }
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
                     imageVector = tab.icon,
                     contentDescription = tab.label,
                     tint = if (active) NightBlack else SoftWhite,
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(22.dp),
                 )
                 Text(
                     tab.label,
                     color = if (active) NightBlack else SoftWhite,
-                    fontSize = 10.sp,
+                    fontSize = 9.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,

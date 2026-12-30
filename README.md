@@ -10,7 +10,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 - Auto-reconnect to the last laptop when the app opens or returns to the foreground, with exponential backoff if the link drops
 - Status dot on every tab: green only when HID registration succeeded and the laptop is connected; amber connecting; red disconnected. When the status is red or amber, tap the dot or status text to open Diagnostics. Each status line stays on screen for at least 1.5 seconds so a reconnect does not flicker the label
 - First-run pairing screen: pick a bonded computer or make the phone discoverable
-- Bottom tabs: **Touchpad**, **Present**, **Media**, **YouTube**, **Keypad**
+- Bottom tabs: **Touchpad**, **Present**, **Media**, **YouTube**, **Shortcuts**, **Keypad**
 - Touchpad gestures:
   - 1-finger move: cursor, with pointer acceleration
   - 1-finger tap: left click
@@ -24,13 +24,14 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 - A Keyboard bar above the tab bar opens the phone keyboard. The bar follows the real keyboard visibility: Hide keyboard while the IME is up, Keyboard after it closes, including when Gboard dismisses it
 - Soft keyboard sends HID key reports, including Backspace and Enter
 - IME / autocorrect handled with a code-point diff (Backspaces + replacement text)
-- Extra keys: Esc, Tab, arrows, sticky Ctrl / Alt / Win
+- Extra keys: Esc, Tab, arrows, sticky Ctrl / Alt / Win. Tapping a sticky modifier sends that modifier to the laptop immediately; the next letter is sent in one report with the modifier bits and the key usage together
 - Presentation clicker: Next / Previous (Page Down / Page Up), Start slideshow (F5), Start from current slide (Shift+F5), Black screen (B), End (Esc). While this tab is open, phone volume up / down also go to next / previous
 - Media remote: icon buttons for Play/Pause, Next, Previous, Stop, Volume up, Volume down, and Mute (HID Consumer Control). Play/Pause is the tall center button between previous and next
 - YouTube remote: keyboard shortcuts for play/pause (K), seek (J/L and arrows), volume, mute, fullscreen, theater, captions, next/previous video, speed, a 0–100% jump ruler, Home/End, frame step, chapters, miniplayer, search, caption size, and the shortcut list. Search opens the phone keyboard so typed text goes into YouTube’s search box. The YouTube browser window must be focused. Phone volume keys change the phone volume
+- Shortcuts: one-press Windows chords such as Win+L, Win+D, Alt+Tab, Ctrl+Alt+Del, and common edit and browser keys. Each chord is one HID keyboard report with the modifier bits and key usage together, then a release. Alt+Tab keeps Alt held so more taps cycle windows, and releases Alt after about a second with no taps
 - Number pad: 0–9, `.`, Enter, Backspace, Tab using top-row digit keys so Num Lock does not matter
 - Paste a 2FA code from the phone clipboard, optionally strip spaces and dashes, then Send it to the PC. Clipboard contents are not logged or saved
-- Present, Media, YouTube, and Keypad each have a collapsible title and explainer. An up caret rolls the explainer up; a down caret rolls it back out. The collapsed or expanded state is remembered per tab
+- Present, Media, YouTube, Shortcuts, and Keypad each have a collapsible title and explainer. An up caret rolls the explainer up; a down caret rolls it back out. The collapsed or expanded state is remembered per tab
 - Adjustable pointer sensitivity and natural scrolling
 - Dark theme, screen stays on while the app is open
 - No ads, no network permission, no analytics
@@ -43,7 +44,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.3.9.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.4.0.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -111,6 +112,16 @@ If registration fails, the status line shows the exact reason, such as `register
 - Captions is the CC icon between Caption − and Caption +.
 - Phone volume keys change the phone volume on this tab.
 
+### Shortcuts
+
+- The up caret next to the title rolls the explainer up. The down caret rolls it back out. That choice is remembered the next time the app opens.
+- **System** includes Lock (Win+L), Show desktop, Task view, Alt+Tab, Task Manager, Ctrl+Alt+Del, Run, Settings, File Explorer, Snip, Clipboard history, Emoji, Start, and Print Screen.
+- **Window** includes Close, Maximize, Minimize, Snap left/right, and Move to the other monitor.
+- **Edit** includes Copy, Cut, Paste, Undo, Redo, Select all, Find, and Save.
+- **Browser** includes New tab, Close tab, Reopen tab, Next/Prev tab, Refresh, Address bar, and Esc.
+- Alt+Tab holds Alt while you tap again to cycle windows. Alt is released after about a second with no taps, or when you leave the tab.
+- The keyboard descriptor includes the Left GUI modifier (Windows key). Each shortcut button sends the modifier bits and the key in the same report.
+
 ### Keypad
 
 - The up caret next to the title rolls the explainer up. The down caret rolls it back out. That choice is remembered the next time the app opens.
@@ -157,9 +168,9 @@ app/build/outputs/apk/release/app-release.apk
 
 - `app/src/main/java/app/hidtouchpad/hid` — HID descriptor, reports, reconnecting Bluetooth controller
 - `app/src/main/java/app/hidtouchpad/gesture` — gesture engine and pointer math
-- `app/src/main/java/app/hidtouchpad/input` — text diff, US HID keymap, YouTube shortcuts, media usages, and 2FA code cleanup
-- `app/src/main/java/app/hidtouchpad/ui` — pairing, tabs, touchpad, presentation, media, YouTube, and keypad screens
-- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, YouTube jump ruler, media reports, HID descriptor layout, registration retry policy, status hold, keyboard IME session state, tab header collapse/expand, scroll-strip acceleration, code sanitizing, pointer math, and reconnect backoff
+- `app/src/main/java/app/hidtouchpad/input` — text diff, US HID keymap, YouTube shortcuts, Windows shortcuts, Alt+Tab cycling, media usages, and 2FA code cleanup
+- `app/src/main/java/app/hidtouchpad/ui` — pairing, tabs, touchpad, presentation, media, YouTube, shortcuts, and keypad screens
+- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, YouTube jump ruler, Windows shortcut report bytes, Alt+Tab hold/release, media reports, HID descriptor layout, registration retry policy, status hold, keyboard IME session state, tab header collapse/expand, scroll-strip acceleration, code sanitizing, pointer math, and reconnect backoff
 
 ## License
 

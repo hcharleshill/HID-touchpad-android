@@ -23,8 +23,10 @@ import app.hidtouchpad.data.AppPreferences
 import app.hidtouchpad.gesture.MotionQuantizer
 import app.hidtouchpad.gesture.PointerMath
 import app.hidtouchpad.gesture.ScrollAccumulator
+import app.hidtouchpad.input.AltTabCycle
 import app.hidtouchpad.input.KeyMapper
 import app.hidtouchpad.input.TextDiff
+import app.hidtouchpad.input.WindowsShortcut
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -83,6 +85,8 @@ class HidController(
     private var buttons = 0
     private var stickyModifiers = 0
     private var lastTypedText = ""
+    private val altTabCycle = AltTabCycle()
+    private val altTabReleaseRunnable = Runnable { releaseAltTabIfIdle() }
     private var proxyRequested = false
     private var registrationInFlight = false
     private var clearingStaleRegistration = false
@@ -388,6 +392,7 @@ class HidController(
     fun release() {
         releasing = true
         wantForeground = false
+        sendHandler.removeCallbacks(altTabReleaseRunnable)
         mainHandler.removeCallbacks(reconnectRunnable)
         mainHandler.removeCallbacks(registerTimeoutRunnable)
         mainHandler.removeCallbacks(continueRegisterRunnable)
@@ -517,10 +522,48 @@ class HidController(
     fun tapKey(usage: Int, extraModifiers: Int = 0) {
         val modifiers = stickyModifiers or extraModifiers
         sendHandler.post {
+            cancelAltTabHold()
             sendKeyboardReport(modifiers, usage)
             sleepQuiet(12)
             sendKeyboardReport(stickyModifiers, 0)
         }
+    }
+
+    /**
+     * Sends one keyboard report with the modifier bits and key usage together,
+     * then a release report. Used by the Shortcuts tab so Win+L and Ctrl+Alt+Del
+     * are not split across separate modifier and key reports.
+     */
+    fun tapShortcut(shortcut: WindowsShortcut) {
+        tapCombo(shortcut.modifiers, shortcut.usage)
+    }
+
+    fun tapCombo(modifiers: Int, usage: Int) {
+        sendHandler.post {
+            cancelAltTabHold()
+            sendKeyboardReport(modifiers, usage)
+            sleepQuiet(12)
+            sendKeyboardReport(0, 0)
+            if (stickyModifiers != 0) {
+                sendKeyboardReport(stickyModifiers, 0)
+            }
+        }
+    }
+
+    fun tapAltTab() {
+        sendHandler.post {
+            sendHandler.removeCallbacks(altTabReleaseRunnable)
+            val now = android.os.SystemClock.elapsedRealtime()
+            for (report in altTabCycle.onTap(now)) {
+                sendKeyboardReport(report.modifiers, report.usage)
+                sleepQuiet(12)
+            }
+            sendHandler.postDelayed(altTabReleaseRunnable, AltTabCycle.HOLD_MS)
+        }
+    }
+
+    fun releaseAltTab() {
+        sendHandler.post { cancelAltTabHold() }
     }
 
     fun tapConsumer(usage: Int) {
@@ -534,6 +577,7 @@ class HidController(
     fun typeText(text: String, pressEnterAfter: Boolean) {
         if (text.isEmpty() && !pressEnterAfter) return
         sendHandler.post {
+            cancelAltTabHold()
             for (stroke in KeyMapper.strokesFor(text)) {
                 tapStrokeBlocking(stroke)
             }
@@ -563,6 +607,13 @@ class HidController(
 
     fun toggleModifier(mask: Int): Int {
         stickyModifiers = stickyModifiers xor mask
+        val held = stickyModifiers
+        sendHandler.post {
+            cancelAltTabHold()
+            // Press or release the modifier on the host immediately. The later
+            // key report still carries the same modifier bits together with the key.
+            sendKeyboardReport(held, 0)
+        }
         return stickyModifiers
     }
 
@@ -581,6 +632,7 @@ class HidController(
         lastTypedText = newText
         if (replacement.isNoOp) return
         sendHandler.post {
+            cancelAltTabHold()
             repeat(replacement.deleteCount) {
                 tapKeyBlocking(KeyMapper.KEY_BACKSPACE)
             }
@@ -597,6 +649,21 @@ class HidController(
     fun sendEnter() {
         tapKey(KeyMapper.KEY_ENTER)
         lastTypedText = ""
+    }
+
+    private fun releaseAltTabIfIdle() {
+        val reports = altTabCycle.onIdle(android.os.SystemClock.elapsedRealtime())
+        for (report in reports) {
+            sendKeyboardReport(stickyModifiers or report.modifiers, report.usage)
+        }
+    }
+
+    private fun cancelAltTabHold() {
+        sendHandler.removeCallbacks(altTabReleaseRunnable)
+        val reports = altTabCycle.cancel()
+        for (report in reports) {
+            sendKeyboardReport(stickyModifiers or report.modifiers, report.usage)
+        }
     }
 
     private fun tapKeyBlocking(usage: Int) {

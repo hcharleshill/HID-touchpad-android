@@ -93,6 +93,9 @@ fun HidTouchpadRoot(
         onDispose {
             activity.captureVolumeKeys = false
             activity.onVolumeKey = null
+            if (tab == AppTab.SHORTCUTS) {
+                hid.releaseAltTab()
+            }
         }
     }
 
@@ -205,6 +208,14 @@ fun HidTouchpadRoot(
                             headerExpanded = headerTips.isExpanded(TabHeaderId.YOUTUBE),
                             onHeaderExpandedChange = { expanded ->
                                 headerTips = headerTips.setExpanded(TabHeaderId.YOUTUBE, expanded)
+                                preferences.collapsedTabHeaders = headerTips.stored()
+                            },
+                        )
+                        AppTab.SHORTCUTS -> ShortcutsScreen(
+                            hid = hid,
+                            headerExpanded = headerTips.isExpanded(TabHeaderId.SHORTCUTS),
+                            onHeaderExpandedChange = { expanded ->
+                                headerTips = headerTips.setExpanded(TabHeaderId.SHORTCUTS, expanded)
                                 preferences.collapsedTabHeaders = headerTips.stored()
                             },
                         )

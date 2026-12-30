@@ -40,4 +40,9 @@ class HidDescriptorCheckTest {
     fun descriptorPassesAndroidNativeWellFormedCheck() {
         assertTrue(HidDescriptorCheck.aospWellFormed())
     }
+
+    @Test
+    fun keyboardDescriptorIncludesLeftGuiModifier() {
+        assertTrue(HidDescriptorCheck.keyboardSupportsLeftGui())
+    }
 }
