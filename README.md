@@ -27,7 +27,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 - Extra keys: Esc, Tab, arrows, sticky Ctrl / Alt / Win
 - Presentation clicker: Next / Previous (Page Down / Page Up), Start slideshow (F5), Start from current slide (Shift+F5), Black screen (B), End (Esc). While this tab is open, phone volume up / down also go to next / previous
 - Media remote: Play/Pause, Next, Previous, Stop, Volume up, Volume down, Mute (HID Consumer Control)
-- YouTube remote: keyboard shortcuts for play/pause (K), seek (J/L and arrows), volume, mute, fullscreen, theater, captions, next/previous video, speed, a 0–100% jump ruler, Home/End, frame step, chapters, miniplayer, search, caption size, and the shortcut list. Search opens the phone keyboard so typed text goes into YouTube’s search box. The YouTube browser window must be focused. Phone volume keys can seek ±10s while this tab is open (off by default)
+- YouTube remote: keyboard shortcuts for play/pause (K), seek (J/L and arrows), volume, mute, fullscreen, theater, captions, next/previous video, speed, a 0–100% jump ruler, Home/End, frame step, chapters, miniplayer, search, caption size, and the shortcut list. Search opens the phone keyboard so typed text goes into YouTube’s search box. The YouTube browser window must be focused. Phone volume keys change the phone volume
 - Number pad: 0–9, `.`, Enter, Backspace, Tab using top-row digit keys so Num Lock does not matter
 - Paste a 2FA code from the phone clipboard, optionally strip spaces and dashes, then Send it to the PC. Clipboard contents are not logged or saved
 - Adjustable pointer sensitivity and natural scrolling
@@ -42,7 +42,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.3.6.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.3.7.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -99,13 +99,13 @@ If registration fails, the status line shows the exact reason, such as `register
 ### YouTube
 
 - Click the YouTube tab in the laptop browser first. Shortcuts only work while that window is focused.
-- **Play / Pause** is the large center button (K). Seek back / forward 10 seconds are J and L. **−5s** / **+5s** are the left and right arrows.
+- **Play / Pause** is the tall center button (K), with 10-second seek above 5-second seek on each side.
 - Volume, mute, fullscreen, theater, captions, previous/next video, and slower/faster use YouTube’s usual keys. Slower shows a turtle and Faster shows a rabbit.
 - **Jump** is one ruler from 0 to 100. Tap or drag to the nearest 10% tick. **0** restarts the video, 10–90 send digits 1–9, and **100** sends End.
 - Start (Home), End, frame step with Play/Pause between Frame − and Frame +, previous/next chapter (Ctrl+arrows), miniplayer (I), exit fullscreen (Esc), caption size (`-` and Shift+=), captions, and Show shortcuts (Shift+/) stay visible in the same scrolling pane.
 - **Search** is the magnifying-glass button at the top of the tab. It sends `/` to focus YouTube’s search box, then opens the phone keyboard in the same text-to-HID mode as the Touchpad keyboard. Typed text goes into the search box; Enter submits.
 - Captions is the CC icon between Caption − and Caption +.
-- **Volume keys seek ±10s** is off until you turn it on. Then volume up sends L and volume down sends J, only on this tab.
+- Phone volume keys change the phone volume on this tab.
 
 ### Keypad
 

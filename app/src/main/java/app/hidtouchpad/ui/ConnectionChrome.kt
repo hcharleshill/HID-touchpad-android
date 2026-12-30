@@ -157,7 +157,7 @@ fun AppTabBar(
                     imageVector = tab.icon,
                     contentDescription = tab.label,
                     tint = if (active) NightBlack else SoftWhite,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(26.dp),
                 )
                 Text(
                     tab.label,

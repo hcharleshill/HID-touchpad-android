@@ -28,14 +28,12 @@ import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Forward5
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Replay5
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,27 +48,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.hidtouchpad.R
 import app.hidtouchpad.hid.HidController
 import app.hidtouchpad.input.HidStroke
 import app.hidtouchpad.input.YouTubeJumpRuler
 import app.hidtouchpad.input.YouTubeShortcuts
 import kotlinx.coroutines.delay
 
+private val TransportButtonHeight = 72.dp
+private val TransportBlockHeight = 152.dp
+private val IconButtonHeight = 72.dp
+private const val IconFillFraction = 0.66f
+
 @Composable
 fun YouTubeScreen(
     hid: HidController,
-    volumeSeekEnabled: Boolean,
     imeVisible: Boolean,
-    onVolumeSeekChange: (Boolean) -> Unit,
 ) {
     var searchKeyboardOpen by remember { mutableStateOf(false) }
     var searchImeSeen by remember { mutableStateOf(false) }
@@ -110,39 +116,50 @@ fun YouTubeScreen(
             }
             Spacer(Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(TransportBlockHeight),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                YtIconButton(
-                    icon = Icons.Filled.Replay10,
-                    contentDescription = "Back 10 seconds",
-                    modifier = Modifier.weight(1f),
-                ) { hid.tapStroke(YouTubeShortcuts.back10Seconds) }
-                YtIconButton(
-                    icon = Icons.Filled.PlayArrow,
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    YtIconButton(
+                        icon = Icons.Filled.Replay10,
+                        contentDescription = "Back 10 seconds",
+                        modifier = Modifier.fillMaxWidth(),
+                        buttonHeight = TransportButtonHeight,
+                    ) { hid.tapStroke(YouTubeShortcuts.back10Seconds) }
+                    YtIconButton(
+                        icon = Icons.Filled.Replay5,
+                        contentDescription = "Back 5 seconds",
+                        modifier = Modifier.fillMaxWidth(),
+                        buttonHeight = TransportButtonHeight,
+                    ) { hid.tapStroke(YouTubeShortcuts.back5Seconds) }
+                }
+                YtPainterButton(
+                    painter = painterResource(R.drawable.ic_play_pause),
                     contentDescription = "Play or pause",
                     emphasized = true,
-                    modifier = Modifier.weight(1.4f),
+                    modifier = Modifier.weight(1.15f).fillMaxSize(),
+                    buttonHeight = TransportBlockHeight,
                 ) { hid.tapStroke(YouTubeShortcuts.playPause) }
-                YtIconButton(
-                    icon = Icons.Filled.Forward10,
-                    contentDescription = "Forward 10 seconds",
-                    modifier = Modifier.weight(1f),
-                ) { hid.tapStroke(YouTubeShortcuts.forward10Seconds) }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                YtIconButton(
-                    icon = Icons.Filled.Replay5,
-                    contentDescription = "Back 5 seconds",
-                    modifier = Modifier.weight(1f),
-                ) { hid.tapStroke(YouTubeShortcuts.back5Seconds) }
-                YtIconButton(
-                    icon = Icons.Filled.Forward5,
-                    contentDescription = "Forward 5 seconds",
-                    modifier = Modifier.weight(1f),
-                ) { hid.tapStroke(YouTubeShortcuts.forward5Seconds) }
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    YtIconButton(
+                        icon = Icons.Filled.Forward10,
+                        contentDescription = "Forward 10 seconds",
+                        modifier = Modifier.fillMaxWidth(),
+                        buttonHeight = TransportButtonHeight,
+                    ) { hid.tapStroke(YouTubeShortcuts.forward10Seconds) }
+                    YtIconButton(
+                        icon = Icons.Filled.Forward5,
+                        contentDescription = "Forward 5 seconds",
+                        modifier = Modifier.fillMaxWidth(),
+                        buttonHeight = TransportButtonHeight,
+                    ) { hid.tapStroke(YouTubeShortcuts.forward5Seconds) }
+                }
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -209,13 +226,6 @@ fun YouTubeScreen(
                 ) { hid.tapStroke(YouTubeShortcuts.faster) }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Jump", color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(
-                "Tap or drag the ruler. 0 restarts, 100 jumps to the end.",
-                color = Muted,
-                fontSize = 12.sp,
-            )
-            Spacer(Modifier.height(6.dp))
             JumpRuler(hid)
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -231,8 +241,8 @@ fun YouTubeScreen(
                 YtTextButton("Frame −", "Previous frame", Modifier.weight(1f)) {
                     hid.tapStroke(YouTubeShortcuts.frameBack)
                 }
-                YtIconButton(
-                    icon = Icons.Filled.PlayArrow,
+                YtPainterButton(
+                    painter = painterResource(R.drawable.ic_play_pause),
                     contentDescription = "Play or pause",
                     emphasized = true,
                     modifier = Modifier.weight(1f),
@@ -275,18 +285,6 @@ fun YouTubeScreen(
             YtTextButton("Show shortcuts", "Show shortcuts", Modifier.fillMaxWidth()) {
                 hid.tapStroke(YouTubeShortcuts.showShortcuts)
             }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Volume keys seek ±10s", color = SoftWhite, fontSize = 14.sp)
-                    Text("Off by default. Volume up sends L, volume down sends J.", color = Muted, fontSize = 12.sp)
-                }
-                Switch(checked = volumeSeekEnabled, onCheckedChange = onVolumeSeekChange)
-            }
             Spacer(Modifier.height(8.dp))
         }
         if (searchKeyboardOpen) {
@@ -317,7 +315,7 @@ private fun JumpRuler(hid: HidController) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(88.dp)
+            .height(96.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Chip)
             .semantics { contentDescription = "Jump ruler, 0 to 100 percent" }
@@ -341,7 +339,14 @@ private fun JumpRuler(hid: HidController) {
                 }
             },
     ) {
-        Canvas(modifier = Modifier.fillMaxSize().padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 28.dp)) {
+        Text(
+            "Jump",
+            color = Muted,
+            fontSize = 11.sp,
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 6.dp),
+        )
+        Canvas(modifier = Modifier.fillMaxSize().padding(start = 18.dp, top = 22.dp, end = 18.dp, bottom = 26.dp)) {
             val baseline = size.height * 0.55f
             YouTubeJumpRuler.ticks.forEach { percent ->
                 val x = size.width * (percent / 100f)
@@ -391,36 +396,44 @@ private fun YtIconButton(
     icon: ImageVector,
     contentDescription: String,
     modifier: Modifier,
-    label: String? = null,
     emphasized: Boolean = false,
+    buttonHeight: Dp = IconButtonHeight,
     onClick: () -> Unit,
 ) {
-    Column(
+    YtPainterButton(
+        painter = rememberVectorPainter(icon),
+        contentDescription = contentDescription,
+        modifier = modifier,
+        emphasized = emphasized,
+        buttonHeight = buttonHeight,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun YtPainterButton(
+    painter: Painter,
+    contentDescription: String,
+    modifier: Modifier,
+    emphasized: Boolean = false,
+    buttonHeight: Dp = IconButtonHeight,
+    onClick: () -> Unit,
+) {
+    Box(
         modifier = modifier
-            .heightIn(min = 64.dp)
+            .height(buttonHeight)
             .clip(RoundedCornerShape(18.dp))
             .background(if (emphasized) SoftWhite else Chip)
             .clickable(onClick = onClick)
-            .semantics { this.contentDescription = contentDescription }
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = icon,
+            painter = painter,
             contentDescription = contentDescription,
             tint = if (emphasized) NightBlack else SoftWhite,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(buttonHeight * IconFillFraction),
         )
-        if (label != null) {
-            Text(
-                label,
-                color = if (emphasized) NightBlack else SoftWhite,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 
@@ -434,7 +447,7 @@ private fun YtEmojiButton(
 ) {
     Column(
         modifier = modifier
-            .heightIn(min = 64.dp)
+            .heightIn(min = 84.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Chip)
             .clickable(onClick = onClick)
@@ -443,7 +456,7 @@ private fun YtEmojiButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(emoji, fontSize = 22.sp, maxLines = 1)
+        Text(emoji, fontSize = 36.sp, maxLines = 1)
         Text(
             label,
             color = SoftWhite,
@@ -463,7 +476,7 @@ private fun YtTextButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = 72.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Chip)
             .clickable(onClick = onClick)
@@ -490,7 +503,7 @@ private fun SearchIconButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .height(IconButtonHeight)
             .clip(RoundedCornerShape(18.dp))
             .background(Chip)
             .clickable(onClick = onClick)
@@ -501,7 +514,7 @@ private fun SearchIconButton(
             imageVector = Icons.Filled.Search,
             contentDescription = "Search",
             tint = SoftWhite,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(IconButtonHeight * IconFillFraction),
         )
     }
 }

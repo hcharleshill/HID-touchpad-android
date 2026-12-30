@@ -269,7 +269,7 @@ fun KeyboardToggleBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(if (imeVisible) SoftWhite else Panel)
             .clickable(onClick = onToggle)
@@ -281,7 +281,7 @@ fun KeyboardToggleBar(
             imageVector = if (imeVisible) Icons.Outlined.KeyboardHide else Icons.Outlined.Keyboard,
             contentDescription = if (imeVisible) "Hide keyboard" else "Keyboard",
             tint = if (imeVisible) NightBlack else SoftWhite,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(32.dp),
         )
         Spacer(Modifier.width(8.dp))
         Text(
