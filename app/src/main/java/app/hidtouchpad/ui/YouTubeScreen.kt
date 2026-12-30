@@ -230,15 +230,6 @@ fun YouTubeScreen(
             JumpRuler(hid)
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                YtTextButton("Start", "Start of video", Modifier.weight(1f)) {
-                    hid.tapStroke(YouTubeShortcuts.start)
-                }
-                YtTextButton("End", "End of video", Modifier.weight(1f)) {
-                    hid.tapStroke(YouTubeShortcuts.end)
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 YtTextButton("Frame −", "Previous frame", Modifier.weight(1f)) {
                     hid.tapStroke(YouTubeShortcuts.frameBack)
                 }

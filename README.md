@@ -27,7 +27,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 - Extra keys: Esc, Tab, arrows, sticky Ctrl / Alt / Win. Tapping a sticky modifier sends that modifier to the laptop immediately; the next letter is sent in one report with the modifier bits and the key usage together
 - Presentation clicker: Next / Previous (Page Down / Page Up), Start slideshow (F5), Start from current slide (Shift+F5), Black screen (B), End (Esc). While this tab is open, phone volume up / down also go to next / previous
 - Media remote: icon buttons for Play/Pause, Next, Previous, Stop, Volume up, Volume down, and Mute (HID Consumer Control). Play/Pause is the tall center button between previous and next
-- YouTube remote: keyboard shortcuts for play/pause (K), seek (J/L and arrows), volume, mute, fullscreen, theater, captions, next/previous video, speed, a 0–100% jump ruler, Home/End, frame step, chapters, miniplayer, search, caption size, and the shortcut list. Search opens the phone keyboard so typed text goes into YouTube’s search box. The YouTube browser window must be focused. Phone volume keys change the phone volume
+- YouTube remote: keyboard shortcuts for play/pause (K), seek (J/L and arrows), volume, mute, fullscreen, theater, captions, next/previous video, speed, a 0–100% jump ruler, frame step, chapters, miniplayer, search, caption size, and the shortcut list. Search opens the phone keyboard so typed text goes into YouTube’s search box. The YouTube browser window must be focused. Phone volume keys change the phone volume
 - Shortcuts: one-press Windows chords such as Win+L, Win+D, Alt+Tab, Ctrl+Alt+Del, and common edit and browser keys. Each chord is one HID keyboard report with the modifier bits and key usage together, then a release. Alt+Tab keeps Alt held so more taps cycle windows, and releases Alt after about a second with no taps
 - Number pad: 0–9, `.`, Enter, Backspace, Tab using top-row digit keys so Num Lock does not matter
 - Paste a 2FA code from the phone clipboard, optionally strip spaces and dashes, then Send it to the PC. Clipboard contents are not logged or saved
@@ -44,7 +44,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.4.0.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.4.1.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -107,7 +107,7 @@ If registration fails, the status line shows the exact reason, such as `register
 - **Play / Pause** is the tall center button (K), with 10-second seek above 5-second seek on each side.
 - Volume, mute, fullscreen, theater, captions, previous/next video, and slower/faster use YouTube’s usual keys. Slower shows a turtle and Faster shows a rabbit.
 - **Jump** is one ruler from 0 to 100. Tap or drag to the nearest 10% tick. **0** restarts the video, 10–90 send digits 1–9, and **100** sends End.
-- Start (Home), End, frame step with Play/Pause between Frame − and Frame +, previous/next chapter (Ctrl+arrows), miniplayer (I), exit fullscreen (Esc), caption size (`-` and Shift+=), captions, and Show shortcuts (Shift+/) stay visible in the same scrolling pane.
+- Frame step with Play/Pause between Frame − and Frame +, previous/next chapter (Ctrl+arrows), miniplayer (I), exit fullscreen (Esc), caption size (`-` and Shift+=), captions, and Show shortcuts (Shift+/) stay visible in the same scrolling pane. Jump ruler **0** and **100** cover start and end.
 - **Search** is the magnifying-glass button at the top of the tab. It sends `/` to focus YouTube’s search box, then opens the phone keyboard in the same text-to-HID mode as the Touchpad keyboard. Typed text goes into the search box; Enter submits.
 - Captions is the CC icon between Caption − and Caption +.
 - Phone volume keys change the phone volume on this tab.
