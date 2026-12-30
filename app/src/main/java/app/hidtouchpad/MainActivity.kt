@@ -1,0 +1,119 @@
+package app.hidtouchpad
+
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import app.hidtouchpad.ui.HidTouchpadRoot
+import app.hidtouchpad.ui.HidTouchpadTheme
+
+class MainActivity : ComponentActivity() {
+    private val app get() = application as HidTouchpadApp
+
+    var permissionGranted by mutableStateOf(false)
+        private set
+    var bluetoothEnabled by mutableStateOf(false)
+        private set
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        permissionGranted = results.values.all { it } || hasBluetoothPermissions()
+        bluetoothEnabled = app.hid.isBluetoothEnabled()
+        if (permissionGranted && bluetoothEnabled) {
+            app.hid.onForeground()
+        }
+    }
+
+    private val enableBluetoothLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        bluetoothEnabled = app.hid.isBluetoothEnabled()
+        if (permissionGranted && bluetoothEnabled) {
+            app.hid.onForeground()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        permissionGranted = hasBluetoothPermissions()
+        bluetoothEnabled = app.hid.isBluetoothEnabled()
+        if (!permissionGranted) {
+            requestBluetoothPermissions()
+        }
+        setContent {
+            HidTouchpadTheme {
+                HidTouchpadRoot(
+                    activity = this,
+                    hid = app.hid,
+                    preferences = app.preferences,
+                )
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        permissionGranted = hasBluetoothPermissions()
+        bluetoothEnabled = app.hid.isBluetoothEnabled()
+        if (permissionGranted && bluetoothEnabled) {
+            app.hid.onForeground()
+        }
+    }
+
+    override fun onStop() {
+        app.hid.onBackground()
+        super.onStop()
+    }
+
+    fun requestBluetoothPermissions() {
+        val needed = runtimeBluetoothPermissions().filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (needed.isEmpty()) {
+            permissionGranted = true
+        } else {
+            permissionLauncher.launch(needed.toTypedArray())
+        }
+    }
+
+    fun requestEnableBluetooth() {
+        enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+    }
+
+    fun requestDiscoverable() {
+        val intent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+            putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+        }
+        startActivity(intent)
+    }
+
+    private fun hasBluetoothPermissions(): Boolean {
+        return runtimeBluetoothPermissions().all {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    private fun runtimeBluetoothPermissions(): Array<String> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(
+                Manifest.permission.BLUETOOTH_CONNECT,
+                Manifest.permission.BLUETOOTH_SCAN,
+                Manifest.permission.BLUETOOTH_ADVERTISE,
+            )
+        } else {
+            emptyArray()
+        }
+    }
+}

@@ -1,0 +1,43 @@
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Local SDK path
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+.navigation/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Kotlin
+.kotlin/
+
+# Signing keys and secrets — never commit these
+*.jks
+*.keystore
+*.pk8
+*.pem
+keystore.properties
+signing.properties
+google-services.json
+
+# Built artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+output.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
