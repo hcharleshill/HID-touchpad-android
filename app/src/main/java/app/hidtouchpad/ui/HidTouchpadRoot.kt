@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
@@ -24,6 +26,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import app.hidtouchpad.MainActivity
 import app.hidtouchpad.data.AppPreferences
@@ -34,6 +37,7 @@ import app.hidtouchpad.input.YouTubeShortcuts
 
 private enum class Screen { PAIRING, MAIN }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HidTouchpadRoot(
     activity: MainActivity,
@@ -54,9 +58,10 @@ fun HidTouchpadRoot(
     val statusHold = remember { StatusHold() }
     var displayedStatus by remember { mutableStateOf(hid.status) }
     var displayedError by remember { mutableStateOf(hid.lastError) }
-    var keyboardOpen by remember { mutableStateOf(false) }
+    var keyboardSession by remember { mutableStateOf(KeyboardSession()) }
     val density = LocalDensity.current
-    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    val view = LocalView.current
+    val imeVisible = WindowInsets.isImeVisible || WindowInsets.ime.getBottom(density) > 0
 
     fun retryConnection() {
         if (!activity.permissionGranted) {
@@ -97,6 +102,35 @@ fun HidTouchpadRoot(
     // Read tick so status changes recompose.
     @Suppress("UNUSED_VARIABLE")
     val unused = tick
+
+    var keyboardShowNonce by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(imeVisible) {
+        val next = KeyboardSessionReducer.reduce(
+            keyboardSession,
+            KeyboardEvent.ImeVisibility(imeVisible),
+        )
+        keyboardSession = next
+        if (!imeVisible && !next.awaitingShow) {
+            view.clearFocus()
+        }
+    }
+
+    fun showKeyboard() {
+        keyboardSession = KeyboardSessionReducer.reduce(
+            keyboardSession,
+            KeyboardEvent.ShowRequested,
+        )
+        keyboardShowNonce += 1
+    }
+
+    fun hideKeyboard() {
+        keyboardSession = KeyboardSessionReducer.reduce(
+            keyboardSession,
+            KeyboardEvent.HideRequested,
+        )
+        ImeController.hide(view)
+    }
 
     LaunchedEffect(tick, hid.status, hid.lastError) {
         val now = SystemClock.elapsedRealtime()
@@ -146,14 +180,18 @@ fun HidTouchpadRoot(
                             preferences = preferences,
                             showHelp = showHelp,
                             onShowHelpChange = { showHelp = it },
-                            keyboardOpen = keyboardOpen,
-                            onKeyboardOpenChange = { keyboardOpen = it },
+                            keyboardOpen = keyboardSession.fieldVisible,
+                            imeVisible = imeVisible,
+                            keyboardShowNonce = keyboardShowNonce,
+                            onShowKeyboard = { showKeyboard() },
+                            onHideKeyboard = { hideKeyboard() },
                         )
                         AppTab.PRESENTATION -> PresentationScreen(hid)
                         AppTab.MEDIA -> MediaScreen(hid)
                         AppTab.YOUTUBE -> YouTubeScreen(
                             hid = hid,
                             volumeSeekEnabled = youtubeVolumeSeek,
+                            imeVisible = imeVisible,
                             onVolumeSeekChange = {
                                 youtubeVolumeSeek = it
                                 preferences.youtubeVolumeSeek = it
@@ -162,12 +200,12 @@ fun HidTouchpadRoot(
                         AppTab.NUMPAD -> NumberPadScreen(hid, preferences)
                     }
                 }
-                if (!imeVisible && !keyboardOpen) {
+                if (keyboardSession.tabBarVisible) {
                     Spacer(Modifier.height(10.dp))
                     AppTabBar(
                         selected = tab,
                         onSelect = {
-                            keyboardOpen = false
+                            hideKeyboard()
                             tab = it
                         },
                     )

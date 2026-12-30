@@ -63,7 +63,10 @@ fun TouchpadScreen(
     showHelp: Boolean,
     onShowHelpChange: (Boolean) -> Unit,
     keyboardOpen: Boolean,
-    onKeyboardOpenChange: (Boolean) -> Unit,
+    imeVisible: Boolean,
+    keyboardShowNonce: Int,
+    onShowKeyboard: () -> Unit,
+    onHideKeyboard: () -> Unit,
 ) {
     val sensitivity = preferences.sensitivity
     val naturalScroll = preferences.naturalScroll
@@ -112,7 +115,8 @@ fun TouchpadScreen(
                 hid = hid,
                 modifiers = modifiers,
                 onModifiersChanged = { modifiers = it },
-                onClose = { onKeyboardOpenChange(false) },
+                onClose = onHideKeyboard,
+                showNonce = keyboardShowNonce,
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -125,8 +129,10 @@ fun TouchpadScreen(
         )
         Spacer(Modifier.height(8.dp))
         KeyboardToggleBar(
-            keyboardOpen = keyboardOpen,
-            onToggle = { onKeyboardOpenChange(!keyboardOpen) },
+            imeVisible = imeVisible,
+            onToggle = {
+                if (imeVisible) onHideKeyboard() else onShowKeyboard()
+            },
         )
     }
 }
@@ -251,7 +257,7 @@ private fun ScrollStrip(
 
 @Composable
 fun KeyboardToggleBar(
-    keyboardOpen: Boolean,
+    imeVisible: Boolean,
     onToggle: () -> Unit,
 ) {
     Row(
@@ -259,22 +265,22 @@ fun KeyboardToggleBar(
             .fillMaxWidth()
             .height(40.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (keyboardOpen) SoftWhite else Panel)
+            .background(if (imeVisible) SoftWhite else Panel)
             .clickable(onClick = onToggle)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = if (keyboardOpen) Icons.Outlined.KeyboardHide else Icons.Outlined.Keyboard,
-            contentDescription = if (keyboardOpen) "Hide keyboard" else "Keyboard",
-            tint = if (keyboardOpen) NightBlack else SoftWhite,
+            imageVector = if (imeVisible) Icons.Outlined.KeyboardHide else Icons.Outlined.Keyboard,
+            contentDescription = if (imeVisible) "Hide keyboard" else "Keyboard",
+            tint = if (imeVisible) NightBlack else SoftWhite,
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            if (keyboardOpen) "Hide keyboard" else "Keyboard",
-            color = if (keyboardOpen) NightBlack else SoftWhite,
+            if (imeVisible) "Hide keyboard" else "Keyboard",
+            color = if (imeVisible) NightBlack else SoftWhite,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
         )

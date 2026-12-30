@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,10 +42,21 @@ import app.hidtouchpad.input.YouTubeShortcuts
 fun YouTubeScreen(
     hid: HidController,
     volumeSeekEnabled: Boolean,
+    imeVisible: Boolean,
     onVolumeSeekChange: (Boolean) -> Unit,
 ) {
     var moreOpen by remember { mutableStateOf(false) }
     var searchKeyboardOpen by remember { mutableStateOf(false) }
+    var searchImeSeen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(imeVisible, searchKeyboardOpen) {
+        if (searchKeyboardOpen && imeVisible) {
+            searchImeSeen = true
+        } else if (searchKeyboardOpen && searchImeSeen && !imeVisible) {
+            searchKeyboardOpen = false
+            searchImeSeen = false
+        }
+    }
     var searchSession by remember { mutableIntStateOf(0) }
     var modifiers by remember { mutableIntStateOf(hid.currentModifiers()) }
 
@@ -191,6 +203,7 @@ fun YouTubeScreen(
                     hid.resetTypedText()
                     hid.tapStroke(YouTubeShortcuts.search)
                     searchSession += 1
+                    searchImeSeen = false
                     searchKeyboardOpen = true
                 }
                 YtButton("Exit full", "Esc", Modifier.weight(1f).height(58.dp)) {

@@ -21,7 +21,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
   - 2-finger vertical scroll: HID wheel
   - 2-finger horizontal pan: HID AC Pan
 - Tall Left Click and Right Click buttons, with a vertical scroll strip between them. Drag the strip to scroll; tap it for middle click
-- A Keyboard bar above the tab bar opens the phone keyboard. While the keyboard is open, that bar becomes Hide keyboard and stays visible above the IME
+- A Keyboard bar above the tab bar opens the phone keyboard. The bar follows the real keyboard visibility: Hide keyboard while the IME is up, Keyboard after it closes, including when Gboard dismisses it
 - Soft keyboard sends HID key reports, including Backspace and Enter
 - IME / autocorrect handled with a code-point diff (Backspaces + replacement text)
 - Extra keys: Esc, Tab, arrows, sticky Ctrl / Alt / Win
@@ -42,7 +42,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.3.3.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.3.4.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -82,7 +82,7 @@ If registration fails, the status line shows the exact reason, such as `register
 - Long-press to lock drag, move to drag, then tap to release.
 - Two-finger swipe scrolls; sideways swipe pans.
 - **Left Click** / **Right Click** sit above the Keyboard bar. Drag the ridged strip between them to scroll; tap the strip for middle click.
-- **Keyboard** opens the phone keyboard. Typed text is sent to the laptop. Use the extra row for Esc, Tab, arrows, and modifiers. While the keyboard is open, the same bar reads **Hide keyboard** and stays above the IME with the click buttons and scroll strip.
+- **Keyboard** opens the phone keyboard. Typed text is sent to the laptop. Use the extra row for Esc, Tab, arrows, and modifiers. The bar reads **Hide keyboard** only while the IME is actually visible, and **Hide keyboard** closes it. If Gboard’s caret or the back gesture closes the keyboard, the bar returns to **Keyboard** and the tab bar returns.
 
 ### Present
 
@@ -153,7 +153,7 @@ app/build/outputs/apk/release/app-release.apk
 - `app/src/main/java/app/hidtouchpad/gesture` — gesture engine and pointer math
 - `app/src/main/java/app/hidtouchpad/input` — text diff, US HID keymap, YouTube shortcuts, media usages, and 2FA code cleanup
 - `app/src/main/java/app/hidtouchpad/ui` — pairing, tabs, touchpad, presentation, media, YouTube, and keypad screens
-- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, media reports, HID descriptor layout, registration retry policy, status hold, scroll-strip acceleration, code sanitizing, pointer math, and reconnect backoff
+- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, media reports, HID descriptor layout, registration retry policy, status hold, keyboard IME session state, scroll-strip acceleration, code sanitizing, pointer math, and reconnect backoff
 
 ## License
 

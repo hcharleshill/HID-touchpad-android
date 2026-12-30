@@ -1,7 +1,6 @@
 package app.hidtouchpad.ui
 
 import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,9 +17,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -35,8 +35,17 @@ fun KeyboardPanel(
     onModifiersChanged: (Int) -> Unit,
     onClose: () -> Unit,
     hint: String = "Type to the laptop",
+    onFieldReady: (EditText) -> Unit = {},
+    showNonce: Int = 0,
 ) {
-    val context = LocalContext.current
+    val fieldHolder = remember { arrayOfNulls<EditText>(1) }
+    DisposableEffect(Unit) {
+        onDispose {
+            fieldHolder[0]?.let { field ->
+                ImeController.hide(field)
+            }
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -75,7 +84,10 @@ fun KeyboardPanel(
             }
             ExtraKey("Bksp") { hid.sendBackspace() }
             ExtraKey("Enter") { hid.sendEnter() }
-            ExtraKey("Hide", onClick = onClose)
+            ExtraKey("Hide") {
+                fieldHolder[0]?.let { ImeController.hide(it) }
+                onClose()
+            }
         }
         Spacer(Modifier.height(8.dp))
         AndroidView(
@@ -96,6 +108,8 @@ fun KeyboardPanel(
                         EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES
                     setSingleLine(false)
                     maxLines = 2
+                    isFocusable = true
+                    isFocusableInTouchMode = true
                     doAfterTextChanged { editable ->
                         hid.onImeTextChanged(editable?.toString().orEmpty())
                     }
@@ -120,11 +134,16 @@ fun KeyboardPanel(
                             false
                         }
                     }
-                    post {
-                        requestFocus()
-                        val imm = ctx.getSystemService(InputMethodManager::class.java)
-                        imm.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
-                    }
+                    fieldHolder[0] = this
+                    onFieldReady(this)
+                    post { ImeController.show(this) }
+                }
+            },
+            update = { field ->
+                fieldHolder[0] = field
+                onFieldReady(field)
+                if (showNonce > 0 && !field.hasFocus()) {
+                    field.post { ImeController.show(field) }
                 }
             },
         )
