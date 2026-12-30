@@ -77,6 +77,8 @@ private const val IconFillFraction = 0.66f
 fun YouTubeScreen(
     hid: HidController,
     imeVisible: Boolean,
+    headerExpanded: Boolean,
+    onHeaderExpandedChange: (Boolean) -> Unit,
 ) {
     var searchKeyboardOpen by remember { mutableStateOf(false) }
     var searchImeSeen by remember { mutableStateOf(false) }
@@ -99,14 +101,13 @@ fun YouTubeScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text("YouTube", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Focus the YouTube window in the laptop browser. These buttons send YouTube’s keyboard shortcuts.",
-                color = Muted,
-                fontSize = 13.sp,
+            TabHeader(
+                title = "YouTube",
+                explainer = "Focus the YouTube window in the laptop browser. These buttons send YouTube’s keyboard shortcuts.",
+                expanded = headerExpanded,
+                onExpandedChange = onHeaderExpandedChange,
+                bottomSpacing = 12.dp,
             )
-            Spacer(Modifier.height(12.dp))
             SearchIconButton(Modifier.fillMaxWidth()) {
                 hid.resetTypedText()
                 hid.tapStroke(YouTubeShortcuts.search)

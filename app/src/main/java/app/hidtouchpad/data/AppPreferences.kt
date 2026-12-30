@@ -49,6 +49,12 @@ class AppPreferences(context: Context) {
             prefs.edit().putBoolean(KEY_ENTER_AFTER_SEND, value).apply()
         }
 
+    var collapsedTabHeaders: Set<String>
+        get() = prefs.getStringSet(KEY_COLLAPSED_HEADERS, emptySet())?.toSet() ?: emptySet()
+        set(value) {
+            prefs.edit().putStringSet(KEY_COLLAPSED_HEADERS, value.toSet()).apply()
+        }
+
     companion object {
         const val DEFAULT_SENSITIVITY = 1.35f
         private const val PREFS = "hid_touchpad"
@@ -59,5 +65,6 @@ class AppPreferences(context: Context) {
         private const val KEY_SEEN_HELP = "seen_gesture_help"
         private const val KEY_STRIP_CODE = "strip_code_separators"
         private const val KEY_ENTER_AFTER_SEND = "press_enter_after_send"
+        private const val KEY_COLLAPSED_HEADERS = "collapsed_tab_headers"
     }
 }

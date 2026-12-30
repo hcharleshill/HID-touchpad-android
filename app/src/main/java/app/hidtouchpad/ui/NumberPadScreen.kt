@@ -40,6 +40,8 @@ import app.hidtouchpad.input.KeyMapper
 fun NumberPadScreen(
     hid: HidController,
     preferences: AppPreferences,
+    headerExpanded: Boolean,
+    onHeaderExpandedChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     var field by remember { mutableStateOf("") }
@@ -52,14 +54,13 @@ fun NumberPadScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        Text("Number pad", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Type digits on the laptop, or paste a 2FA code from the phone clipboard and send it. Codes are not saved.",
-            color = Muted,
-            fontSize = 13.sp,
+        TabHeader(
+            title = "Number pad",
+            explainer = "Type digits on the laptop, or paste a 2FA code from the phone clipboard and send it. Codes are not saved.",
+            expanded = headerExpanded,
+            onExpandedChange = onHeaderExpandedChange,
+            bottomSpacing = 12.dp,
         )
-        Spacer(Modifier.height(12.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()

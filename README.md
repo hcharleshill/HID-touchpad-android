@@ -30,6 +30,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 - YouTube remote: keyboard shortcuts for play/pause (K), seek (J/L and arrows), volume, mute, fullscreen, theater, captions, next/previous video, speed, a 0–100% jump ruler, Home/End, frame step, chapters, miniplayer, search, caption size, and the shortcut list. Search opens the phone keyboard so typed text goes into YouTube’s search box. The YouTube browser window must be focused. Phone volume keys change the phone volume
 - Number pad: 0–9, `.`, Enter, Backspace, Tab using top-row digit keys so Num Lock does not matter
 - Paste a 2FA code from the phone clipboard, optionally strip spaces and dashes, then Send it to the PC. Clipboard contents are not logged or saved
+- Present, Media, YouTube, and Keypad each have a collapsible title and explainer. An up caret rolls the explainer up; a down caret rolls it back out. The collapsed or expanded state is remembered per tab
 - Adjustable pointer sensitivity and natural scrolling
 - Dark theme, screen stays on while the app is open
 - No ads, no network permission, no analytics
@@ -42,7 +43,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.3.8.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.3.9.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -86,6 +87,7 @@ If registration fails, the status line shows the exact reason, such as `register
 
 ### Present
 
+- The up caret next to the title rolls the explainer up. The down caret rolls it back out. That choice is remembered the next time the app opens.
 - **Next** / **Previous** change slides.
 - **Start slideshow** sends F5. **Start from current slide** sends Shift+F5.
 - **Black screen** sends B. **End slideshow** sends Esc.
@@ -93,12 +95,14 @@ If registration fails, the status line shows the exact reason, such as `register
 
 ### Media
 
+- The up caret next to the title rolls the explainer up. The down caret rolls it back out. That choice is remembered the next time the app opens.
 - Previous track, Play/Pause, and next track sit in one row, with Play/Pause as the tall center button. Stop, volume down, mute, and volume up are icon buttons below.
 - These use HID media keys, not the laptop’s on-screen volume overlay from the phone itself.
 
 ### YouTube
 
 - Click the YouTube tab in the laptop browser first. Shortcuts only work while that window is focused.
+- The up caret next to the title rolls the explainer up. The down caret rolls it back out. That choice is remembered the next time the app opens.
 - **Play / Pause** is the tall center button (K), with 10-second seek above 5-second seek on each side.
 - Volume, mute, fullscreen, theater, captions, previous/next video, and slower/faster use YouTube’s usual keys. Slower shows a turtle and Faster shows a rabbit.
 - **Jump** is one ruler from 0 to 100. Tap or drag to the nearest 10% tick. **0** restarts the video, 10–90 send digits 1–9, and **100** sends End.
@@ -109,12 +113,13 @@ If registration fails, the status line shows the exact reason, such as `register
 
 ### Keypad
 
+- The up caret next to the title rolls the explainer up. The down caret rolls it back out. That choice is remembered the next time the app opens.
 - Tap digits to type them on the PC. Digits use the top number row, so Num Lock does not change the result.
 - Copy a 2FA code on the phone, keep HID Touchpad in the foreground, tap **Paste**, then **Send**.
 - **Strip spaces and dashes** is on by default. **Press Enter after sending** is on by default.
 - Clipboard text is used only to fill the on-screen field. It is not written to storage.
 
-**Exit** unregisters the HID app and closes HID Touchpad. **Settings** changes sensitivity, scrolling, gesture help, the selected laptop, or opens **Diagnostics**.
+**Exit** unregisters the HID app and closes HID Touchpad. **Settings** changes sensitivity, scrolling, gesture help, the selected laptop, or opens **Diagnostics**. The Touchpad tab has no title/explainer header.
 
 Keep the laptop awake and in range. Windows may disconnect HID devices when the PC sleeps. If the status stays red or amber, tap it to open Diagnostics, then tap Retry.
 
@@ -154,7 +159,7 @@ app/build/outputs/apk/release/app-release.apk
 - `app/src/main/java/app/hidtouchpad/gesture` — gesture engine and pointer math
 - `app/src/main/java/app/hidtouchpad/input` — text diff, US HID keymap, YouTube shortcuts, media usages, and 2FA code cleanup
 - `app/src/main/java/app/hidtouchpad/ui` — pairing, tabs, touchpad, presentation, media, YouTube, and keypad screens
-- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, YouTube jump ruler, media reports, HID descriptor layout, registration retry policy, status hold, keyboard IME session state, scroll-strip acceleration, code sanitizing, pointer math, and reconnect backoff
+- `app/src/test` — JVM tests for gestures, text diff, keymap, YouTube shortcuts, YouTube jump ruler, media reports, HID descriptor layout, registration retry policy, status hold, keyboard IME session state, tab header collapse/expand, scroll-strip acceleration, code sanitizing, pointer math, and reconnect backoff
 
 ## License
 

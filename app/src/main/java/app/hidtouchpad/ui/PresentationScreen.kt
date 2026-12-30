@@ -10,30 +10,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.hidtouchpad.hid.HidController
 import app.hidtouchpad.input.KeyMapper
 
 @Composable
-fun PresentationScreen(hid: HidController) {
+fun PresentationScreen(
+    hid: HidController,
+    headerExpanded: Boolean,
+    onHeaderExpandedChange: (Boolean) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        Text("Presentation clicker", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Controls a slideshow on the laptop. Next and Previous send Page Down and Page Up. Volume up goes to the next slide; volume down goes back.",
-            color = Muted,
-            fontSize = 13.sp,
+        TabHeader(
+            title = "Presentation clicker",
+            explainer = "Controls a slideshow on the laptop. Next and Previous send Page Down and Page Up. Volume up goes to the next slide; volume down goes back.",
+            expanded = headerExpanded,
+            onExpandedChange = onHeaderExpandedChange,
+            bottomSpacing = 16.dp,
         )
-        Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),

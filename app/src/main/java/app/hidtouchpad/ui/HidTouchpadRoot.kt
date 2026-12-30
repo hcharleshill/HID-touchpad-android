@@ -50,6 +50,9 @@ fun HidTouchpadRoot(
     var tab by remember { mutableStateOf(AppTab.TOUCHPAD) }
     var showSettings by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(!preferences.seenGestureHelp) }
+    var headerTips by remember {
+        mutableStateOf(TabHeaderTips.fromStored(preferences.collapsedTabHeaders))
+    }
     var sensitivity by remember { mutableFloatStateOf(preferences.sensitivity) }
     var naturalScroll by remember { mutableStateOf(preferences.naturalScroll) }
     var showDiagnostics by remember { mutableStateOf(false) }
@@ -180,13 +183,40 @@ fun HidTouchpadRoot(
                             onShowKeyboard = { showKeyboard() },
                             onHideKeyboard = { hideKeyboard() },
                         )
-                        AppTab.PRESENTATION -> PresentationScreen(hid)
-                        AppTab.MEDIA -> MediaScreen(hid)
+                        AppTab.PRESENTATION -> PresentationScreen(
+                            hid = hid,
+                            headerExpanded = headerTips.isExpanded(TabHeaderId.PRESENTATION),
+                            onHeaderExpandedChange = { expanded ->
+                                headerTips = headerTips.setExpanded(TabHeaderId.PRESENTATION, expanded)
+                                preferences.collapsedTabHeaders = headerTips.stored()
+                            },
+                        )
+                        AppTab.MEDIA -> MediaScreen(
+                            hid = hid,
+                            headerExpanded = headerTips.isExpanded(TabHeaderId.MEDIA),
+                            onHeaderExpandedChange = { expanded ->
+                                headerTips = headerTips.setExpanded(TabHeaderId.MEDIA, expanded)
+                                preferences.collapsedTabHeaders = headerTips.stored()
+                            },
+                        )
                         AppTab.YOUTUBE -> YouTubeScreen(
                             hid = hid,
                             imeVisible = imeVisible,
+                            headerExpanded = headerTips.isExpanded(TabHeaderId.YOUTUBE),
+                            onHeaderExpandedChange = { expanded ->
+                                headerTips = headerTips.setExpanded(TabHeaderId.YOUTUBE, expanded)
+                                preferences.collapsedTabHeaders = headerTips.stored()
+                            },
                         )
-                        AppTab.NUMPAD -> NumberPadScreen(hid, preferences)
+                        AppTab.NUMPAD -> NumberPadScreen(
+                            hid = hid,
+                            preferences = preferences,
+                            headerExpanded = headerTips.isExpanded(TabHeaderId.KEYPAD),
+                            onHeaderExpandedChange = { expanded ->
+                                headerTips = headerTips.setExpanded(TabHeaderId.KEYPAD, expanded)
+                                preferences.collapsedTabHeaders = headerTips.stored()
+                            },
+                        )
                     }
                 }
                 if (keyboardSession.tabBarVisible) {

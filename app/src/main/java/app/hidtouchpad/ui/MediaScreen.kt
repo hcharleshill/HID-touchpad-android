@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,10 +32,8 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.hidtouchpad.R
 import app.hidtouchpad.hid.HidController
 import app.hidtouchpad.input.ConsumerControl
@@ -46,20 +43,23 @@ private val MediaTransportHeight = 152.dp
 private const val MediaIconFillFraction = 0.66f
 
 @Composable
-fun MediaScreen(hid: HidController) {
+fun MediaScreen(
+    hid: HidController,
+    headerExpanded: Boolean,
+    onHeaderExpandedChange: (Boolean) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        Text("Media remote", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Sends standard media keys to the laptop. If these buttons do nothing after upgrading, unpair and pair the phone again so Windows reloads the HID descriptor.",
-            color = Muted,
-            fontSize = 13.sp,
+        TabHeader(
+            title = "Media remote",
+            explainer = "Sends standard media keys to the laptop. If these buttons do nothing after upgrading, unpair and pair the phone again so Windows reloads the HID descriptor.",
+            expanded = headerExpanded,
+            onExpandedChange = onHeaderExpandedChange,
+            bottomSpacing = 16.dp,
         )
-        Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
