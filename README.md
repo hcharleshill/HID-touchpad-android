@@ -26,7 +26,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 - IME / autocorrect handled with a code-point diff (Backspaces + replacement text)
 - Extra keys: Esc, Tab, arrows, sticky Ctrl / Alt / Win
 - Presentation clicker: Next / Previous (Page Down / Page Up), Start slideshow (F5), Start from current slide (Shift+F5), Black screen (B), End (Esc). While this tab is open, phone volume up / down also go to next / previous
-- Media remote: Play/Pause, Next, Previous, Stop, Volume up, Volume down, Mute (HID Consumer Control)
+- Media remote: icon buttons for Play/Pause, Next, Previous, Stop, Volume up, Volume down, and Mute (HID Consumer Control). Play/Pause is the tall center button between previous and next
 - YouTube remote: keyboard shortcuts for play/pause (K), seek (J/L and arrows), volume, mute, fullscreen, theater, captions, next/previous video, speed, a 0–100% jump ruler, Home/End, frame step, chapters, miniplayer, search, caption size, and the shortcut list. Search opens the phone keyboard so typed text goes into YouTube’s search box. The YouTube browser window must be focused. Phone volume keys change the phone volume
 - Number pad: 0–9, `.`, Enter, Backspace, Tab using top-row digit keys so Num Lock does not matter
 - Paste a 2FA code from the phone clipboard, optionally strip spaces and dashes, then Send it to the PC. Clipboard contents are not logged or saved
@@ -42,7 +42,7 @@ This project is meant to replace a typical third-party “phone as touchpad” a
 
 ## Install
 
-1. Copy `HID-Touchpad-1.3.7.apk` to the phone, or download it from the GitHub Release.
+1. Copy `HID-Touchpad-1.3.8.apk` to the phone, or download it from the GitHub Release.
 2. On the phone, allow installs from the file manager or browser you used.
 3. Open the APK and install **HID Touchpad**.
 4. Launch the app and grant Bluetooth permissions when asked:
@@ -93,7 +93,7 @@ If registration fails, the status line shows the exact reason, such as `register
 
 ### Media
 
-- Play/Pause, next/previous track, Stop, volume, and Mute.
+- Previous track, Play/Pause, and next track sit in one row, with Play/Pause as the tall center button. Stop, volume down, mute, and volume up are icon buttons below.
 - These use HID media keys, not the laptop’s on-screen volume overlay from the phone itself.
 
 ### YouTube
