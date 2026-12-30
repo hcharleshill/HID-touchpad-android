@@ -20,7 +20,22 @@ object YouTubeShortcuts {
     val previousVideo = shifted('p')
     val slower = HidStroke(KeyMapper.MOD_LEFT_SHIFT, KeyMapper.KEY_COMMA)
     val faster = HidStroke(KeyMapper.MOD_LEFT_SHIFT, KeyMapper.KEY_PERIOD)
-    val restart = HidStroke(KeyMapper.MOD_NONE, KeyMapper.KEY_0)
+    val restart = jumpToTenth(0)
+    val start = HidStroke(KeyMapper.MOD_NONE, KeyMapper.KEY_HOME)
+    val end = HidStroke(KeyMapper.MOD_NONE, KeyMapper.KEY_END)
+    val frameBack = HidStroke(KeyMapper.MOD_NONE, KeyMapper.KEY_COMMA)
+    val frameForward = HidStroke(KeyMapper.MOD_NONE, KeyMapper.KEY_PERIOD)
+    val previousChapter = HidStroke(KeyMapper.MOD_LEFT_CTRL, KeyMapper.KEY_LEFT)
+    val nextChapter = HidStroke(KeyMapper.MOD_LEFT_CTRL, KeyMapper.KEY_RIGHT)
+    val miniplayer = letter('i')
+    val search = HidStroke(KeyMapper.MOD_NONE, KeyMapper.KEY_SLASH)
+    val exitFullscreen = HidStroke(KeyMapper.MOD_NONE, KeyMapper.KEY_ESC)
+    val captionBigger = HidStroke(KeyMapper.MOD_LEFT_SHIFT, KeyMapper.KEY_EQUALS)
+    val captionSmaller = HidStroke(KeyMapper.MOD_NONE, KeyMapper.KEY_MINUS)
+    val showShortcuts = HidStroke(KeyMapper.MOD_LEFT_SHIFT, KeyMapper.KEY_SLASH)
+
+    /** Jump to 0%, 10%, … 90% with top-row digits 0–9. Digit 0 also restarts. */
+    fun jumpToTenth(digit: Int): HidStroke = KeyMapper.topRowDigit(digit)
 
     private fun letter(char: Char): HidStroke {
         require(char in 'a'..'z')

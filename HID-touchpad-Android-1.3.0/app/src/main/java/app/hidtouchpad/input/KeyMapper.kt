@@ -35,6 +35,10 @@ object KeyMapper {
     const val KEY_PERIOD = 0x37
     const val KEY_COMMA = 0x36
     const val KEY_HOME = 0x4A
+    const val KEY_END = 0x4D
+    const val KEY_MINUS = 0x2D
+    const val KEY_EQUALS = 0x2E
+    const val KEY_SLASH = 0x38
 
     /** Top-row digit keys, independent of Num Lock. */
     fun topRowDigit(digit: Int): HidStroke {
